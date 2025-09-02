@@ -126,23 +126,7 @@ src/
 
 ## 🚀 **Quick Start Guide**
 
-### 🐳 **Option 1: Docker (Recommended)**
-
-```bash
-# 1. Clone the repository
-git clone <repository-url>
-cd ecommerce-api
-
-# 2. Start everything with Docker Compose
-docker-compose up -d
-
-# 3. Access your application
-# 🌐 API: http://localhost:3000/api/v1
-# 📚 Docs: http://localhost:3000/docs
-# 🗄️ Database Admin: http://localhost:8080 (phpMyAdmin)
-```
-
-### 🔧 **Option 2: Manual Setup**
+### 🔧 **Option 1: Manual Setup (Recommended for Development)**
 
 ```bash
 # 1. Clone the repository
@@ -165,6 +149,138 @@ npm run dev           # Development mode
 # OR
 npm start             # Production mode
 ```
+
+### 📋 **Detailed Local Installation Steps**
+
+#### **Prerequisites**
+
+- Node.js 18+ installed
+- MySQL 8.0+ running locally
+- Git installed
+
+#### **Step-by-Step Installation**
+
+1. **Clone Repository**
+
+   ```bash
+   git clone <repository-url>
+   cd ecommerce-api
+   ```
+
+2. **Install Dependencies**
+
+   ```bash
+   npm install
+   ```
+
+3. **Configure Environment**
+
+   ```bash
+   # Copy environment template
+   cp env.example .env
+
+   # Edit .env file with your database settings
+   # Key variables to configure:
+   DB_HOST=localhost
+   DB_PORT=3306
+   DB_NAME=ecommerce_db
+   DB_USER=root
+   DB_PASSWORD=your_password
+   JWT_SECRET=your-super-secret-key
+   ```
+
+4. **Setup Database**
+
+   ```bash
+   # Create database tables
+   npm run db:migrate
+
+   # Add sample data
+   npm run db:seed
+   ```
+
+5. **Run the Application**
+
+   ```bash
+   # Development mode (with auto-reload)
+   npm run dev
+
+   # Production mode
+   npm start
+
+   # Build and run
+   npm run build && npm start
+   ```
+
+#### **Verify Installation**
+
+- 🌐 API running at: http://localhost:3000/api/v1
+- 📚 Documentation at: http://localhost:3000/docs
+- 🧪 Health check at: http://localhost:3000/api/v1/health
+
+---
+
+## 🏗️ **Building the Application**
+
+### **Development vs Production**
+
+```bash
+# Development Mode (with auto-reload)
+npm run dev
+
+# Production Mode (requires build first)
+npm run build        # Compile TypeScript to JavaScript
+npm start           # Run the compiled application
+```
+
+### **Build Process**
+
+```bash
+# Clean previous builds
+npm run clean
+
+# Build for production
+npm run build
+
+# Verify build output
+ls dist/            # Check compiled files
+```
+
+### **Build Scripts Available**
+
+| Script          | Description                             |
+| --------------- | --------------------------------------- |
+| `npm run clean` | Remove dist/ folder and build artifacts |
+| `npm run build` | Compile TypeScript to JavaScript        |
+| `npm start`     | Run production build                    |
+| `npm run dev`   | Development mode with hot reload        |
+
+**Note:** The `dist/` folder contains the compiled JavaScript files ready for production deployment.
+
+---
+
+### 🐳 **Option 2: Docker (Quick Setup)**
+
+```bash
+# 1. Clone the repository
+git clone <repository-url>
+cd ecommerce-api
+
+# 2. Start everything with Docker Compose
+docker-compose up -d
+
+# 3. Access your application
+# 🌐 API: http://localhost:3000/api/v1
+# 📚 Docs: http://localhost:3000/docs
+# 🗄️ Database Admin: http://localhost:8080 (phpMyAdmin)
+```
+
+**Docker Benefits:**
+
+- 🚀 No need to install MySQL locally
+- 🔧 Pre-configured environment
+- 📦 Consistent setup across machines
+- 🗄️ Includes phpMyAdmin for database management
 
 ---
 
