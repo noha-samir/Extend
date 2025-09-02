@@ -84,479 +84,656 @@ jest.mock('../../../utils/query', () => ({
 }));
 
 import { Request } from 'express';
-import orderService from '../../../modules/orders/orders.service';
+import { OrderService } from '../../../modules/orders/orders.service';
 import Order, { OrderStatus } from '../../../database/models/Order';
+import OrderItem from '../../../database/models/OrderItem';
+import Product from '../../../database/models/Product';
 import User from '../../../database/models/User';
-import {
-  CreateOrderClientInput,
-  UpdateOrderClientInput,
-  CreateOrderAdminInput,
-  UpdateOrderAdminInput,
-} from '../../../modules/orders/orders.validator';
 
-const mockUser = {
-  id: 'test-user-id',
-  firstName: 'John',
-  lastName: 'Doe',
-  email: 'john@example.com',
-};
+// Mock the models
+jest.mock('../../../database/models/Order');
+jest.mock('../../../database/models/OrderItem');
+jest.mock('../../../database/models/Product');
+jest.mock('../../../database/models/User');
 
 const mockOrder = {
   id: 'test-order-id',
-  number: 'ORD-1234567890-abc123',
   userId: 'test-user-id',
+  orderNumber: 'ORD-2024-001',
   status: OrderStatus.DRAFT,
-  total: 99.99,
+  totalAmount: 0.0,
   currency: 'USD',
-  createdAt: new Date('2023-01-01'),
-  updatedAt: new Date('2023-01-01'),
-  deletedAt: null,
-  user: mockUser,
+  shippingAddress: '123 Test St',
+  billingAddress: '123 Test St',
+  notes: 'Test order',
+  createdAt: new Date(),
+  updatedAt: new Date(),
   update: jest.fn(),
   destroy: jest.fn(),
   restore: jest.fn(),
 };
 
-describe('OrderService', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
+const mockProduct = {
+  id: 'test-product-id',
+  name: 'Test Product',
+  price: 100.0,
+  stock: 50,
+  isActive: true,
+  update: jest.fn(),
+};
 
-    // Create a fresh mockOrder for each test without user data
-    const freshMockOrder = {
-      id: 'test-order-id',
-      number: 'ORD-1234567890-abc123',
-      userId: 'test-user-id',
-      status: OrderStatus.DRAFT,
-      total: 99.99,
-      currency: 'USD',
-      createdAt: new Date('2023-01-01'),
-      updatedAt: new Date('2023-01-01'),
-      deletedAt: null,
-      update: jest.fn().mockImplementation(updateData => {
-        Object.assign(freshMockOrder, updateData);
-        return Promise.resolve({
-          ...freshMockOrder,
-        });
-      }),
-      restore: jest.fn().mockImplementation(() => {
-        (freshMockOrder as any).deletedAt = null;
-        return Promise.resolve({
-          ...freshMockOrder,
-        });
-      }),
-      destroy: jest.fn(),
+const mockOrderItem = {
+  id: 'test-order-item-id',
+  orderId: 'test-order-id',
+  productId: 'test-product-id',
+  quantity: 2,
+  unitPrice: 100.0,
+  totalPrice: 200.0,
+  update: jest.fn(),
+  destroy: jest.fn(),
+};
+
+const mockUser = {
+  id: 'test-user-id',
+  email: 'test@example.com',
+  firstName: 'Test',
+  lastName: 'User',
+};
+
+describe('OrderService', () => {
+  let orderService: OrderService;
+  let mockRequest: Partial<Request>;
+
+  beforeEach(() => {
+    orderService = new OrderService();
+    mockRequest = {
+      enhancedPagination: {
+        page: 1,
+        limit: 10,
+        offset: 0,
+        sortBy: 'createdAt',
+        sortOrder: 'desc',
+        filters: {},
+      },
+      query: {},
     };
 
-    (Order.create as jest.Mock).mockImplementation(data => {
-      return Promise.resolve({
-        ...freshMockOrder,
-        ...data,
-      });
-    });
-    (Order.findByPk as jest.Mock).mockResolvedValue(freshMockOrder);
-    (Order.findOne as jest.Mock).mockResolvedValue(freshMockOrder);
-    (Order.findAndCountAll as jest.Mock).mockResolvedValue({
-      count: 1,
-      rows: [mockOrder], // Include user for list operations
-    });
+    // Reset all mocks
+    jest.clearAllMocks();
   });
 
-  describe('createOrder', () => {
-    it('should create order successfully for client', async () => {
-      const orderData: CreateOrderClientInput = {
-        total: 99.99,
-        currency: 'USD',
-      };
+  describe('createNewOrder', () => {
+    it('should create a new order successfully', async () => {
+      const mockCreateOrder = jest
+        .spyOn(Order, 'create')
+        .mockResolvedValue(mockOrder as any);
+      const mockGenerateOrderNumber = jest
+        .spyOn(orderService as any, 'generateUniqueOrderNumber')
+        .mockResolvedValue('ORD-2024-001');
 
-      const result = await orderService.createOrder(orderData, 'test-user-id');
-
-      expect(Order.create).toHaveBeenCalledWith({
-        total: 99.99,
-        currency: 'USD',
-        userId: 'test-user-id',
-        number: expect.stringMatching(/^ORD-\d+-[a-z0-9]+$/),
-        status: OrderStatus.DRAFT,
-      });
-      expect(result).toEqual({
-        id: 'test-order-id',
-        number: expect.stringMatching(/^ORD-\d+-[a-z0-9]+$/),
-        userId: 'test-user-id',
-        status: OrderStatus.DRAFT,
-        total: 99.99,
-        currency: 'USD',
-        createdAt: new Date('2023-01-01'),
-        updatedAt: new Date('2023-01-01'),
-        deletedAt: null,
-      });
-    });
-
-    it('should generate unique order number', async () => {
-      const orderData: CreateOrderClientInput = {
-        total: 99.99,
-        currency: 'USD',
-      };
-
-      await orderService.createOrder(orderData, 'test-user-id');
-
-      const createCall = (Order.create as jest.Mock).mock.calls[0][0];
-      expect(createCall.number).toMatch(/^ORD-\d+-[a-z0-9]+$/);
-    });
-  });
-
-  describe('createOrderAdmin', () => {
-    it('should create order successfully for admin', async () => {
-      const orderData: CreateOrderAdminInput = {
-        userId: 'test-user-id',
-        number: 'ORD-ADMIN-123',
-        total: 199.99,
-        currency: 'EUR',
-        status: 'pending',
-      };
-
-      const result = await orderService.createOrderAdmin(orderData);
-
-      expect(Order.create).toHaveBeenCalledWith({
-        userId: 'test-user-id',
-        number: 'ORD-ADMIN-123',
-        total: 199.99,
-        currency: 'EUR',
-        status: OrderStatus.PENDING,
-      });
-      expect(result).toEqual({
-        id: 'test-order-id',
-        number: 'ORD-ADMIN-123',
-        userId: 'test-user-id',
-        status: OrderStatus.PENDING,
-        total: 199.99,
-        currency: 'EUR',
-        createdAt: new Date('2023-01-01'),
-        updatedAt: new Date('2023-01-01'),
-        deletedAt: null,
-      });
-    });
-  });
-
-  describe('getOrder', () => {
-    it('should return order when found without userId', async () => {
-      const result = await orderService.getOrder('test-order-id');
-
-      expect(Order.findOne).toHaveBeenCalledWith({
-        where: { id: 'test-order-id' },
-      });
-      expect(result).toEqual({
-        id: 'test-order-id',
-        number: 'ORD-1234567890-abc123',
-        userId: 'test-user-id',
-        status: OrderStatus.DRAFT,
-        total: 99.99,
-        currency: 'USD',
-        createdAt: new Date('2023-01-01'),
-        updatedAt: new Date('2023-01-01'),
-        deletedAt: null,
-      });
-    });
-
-    it('should return order when found with userId', async () => {
-      const result = await orderService.getOrder(
-        'test-order-id',
+      const result = await orderService.createNewOrder(
+        {
+          currency: 'USD',
+          shippingAddress: '123 Test St',
+          billingAddress: '123 Test St',
+          notes: 'Test order',
+        },
         'test-user-id'
       );
 
-      expect(Order.findOne).toHaveBeenCalledWith({
-        where: { id: 'test-order-id', userId: 'test-user-id' },
-      });
-      expect(result).toEqual({
-        id: 'test-order-id',
-        number: 'ORD-1234567890-abc123',
+      expect(mockGenerateOrderNumber).toHaveBeenCalled();
+      expect(mockCreateOrder).toHaveBeenCalledWith({
         userId: 'test-user-id',
+        orderNumber: 'ORD-2024-001',
         status: OrderStatus.DRAFT,
-        total: 99.99,
+        totalAmount: 0.0,
         currency: 'USD',
-        createdAt: new Date('2023-01-01'),
-        updatedAt: new Date('2023-01-01'),
-        deletedAt: null,
+        shippingAddress: '123 Test St',
+        billingAddress: '123 Test St',
+        notes: 'Test order',
       });
-    });
-
-    it('should throw error when order not found', async () => {
-      (Order.findOne as jest.Mock).mockResolvedValue(null);
-
-      await expect(orderService.getOrder('non-existent-id')).rejects.toThrow(
-        'Order not found'
-      );
+      expect(result).toBeDefined();
     });
   });
 
-  describe('listOrders', () => {
-    it('should return paginated order list without userId', async () => {
-      const mockRequest = {
-        pagination: {
-          page: 1,
-          limit: 10,
-          offset: 0,
-        },
-        query: {},
-      } as unknown as Request;
+  describe('getOrderById', () => {
+    it('should get order by ID successfully', async () => {
+      const mockFindByPk = jest.spyOn(Order, 'findByPk').mockResolvedValue({
+        ...mockOrder,
+        user: mockUser,
+        orderItems: [mockOrderItem],
+      } as any);
 
-      const result = await orderService.listOrders(mockRequest);
+      const result = await orderService.getOrderById('test-order-id');
 
-      expect(Order.findAndCountAll).toHaveBeenCalledWith({
-        where: {},
-        order: [],
-        limit: 10,
-        offset: 0,
+      expect(mockFindByPk).toHaveBeenCalledWith('test-order-id', {
         include: [
           {
             model: User,
             as: 'user',
-            attributes: ['id', 'firstName', 'lastName', 'email'],
+            attributes: ['id', 'email', 'firstName', 'lastName'],
           },
-        ],
-      });
-      expect(result).toEqual({
-        data: [
           {
-            id: 'test-order-id',
-            number: 'ORD-1234567890-abc123',
-            userId: 'test-user-id',
-            status: OrderStatus.DRAFT,
-            total: 99.99,
-            currency: 'USD',
-            createdAt: new Date('2023-01-01'),
-            updatedAt: new Date('2023-01-01'),
-            deletedAt: null,
-            user: mockUser,
+            model: OrderItem,
+            as: 'orderItems',
+            include: [{ model: Product, as: 'product' }],
           },
         ],
-        pagination: {
-          page: 1,
-          limit: 10,
-          total: 1,
-          totalPages: 1,
-        },
       });
+      expect(result).toBeDefined();
     });
 
-    it('should return paginated order list with userId filter', async () => {
-      const mockRequestWithFilter = {
-        pagination: {
-          page: 1,
-          limit: 10,
-          offset: 0,
-        },
-        query: {},
-      } as unknown as Request;
+    it('should throw error when order not found', async () => {
+      jest.spyOn(Order, 'findByPk').mockResolvedValue(null);
 
-      await orderService.listOrders(mockRequestWithFilter, 'test-user-id');
+      await expect(
+        orderService.getOrderById('non-existent-id')
+      ).rejects.toThrow('Order not found');
+    });
+  });
 
-      expect(Order.findAndCountAll).toHaveBeenCalledWith({
-        where: { userId: 'test-user-id' },
-        order: [],
-        limit: 10,
-        offset: 0,
+  describe('getOrderByOrderNumber', () => {
+    it('should get order by order number successfully', async () => {
+      const mockFindOne = jest.spyOn(Order, 'findOne').mockResolvedValue({
+        ...mockOrder,
+        user: mockUser,
+        orderItems: [mockOrderItem],
+      } as any);
+
+      const result = await orderService.getOrderByOrderNumber('ORD-2024-001');
+
+      expect(mockFindOne).toHaveBeenCalledWith({
+        where: { orderNumber: 'ORD-2024-001' },
         include: [
           {
             model: User,
             as: 'user',
-            attributes: ['id', 'firstName', 'lastName', 'email'],
+            attributes: ['id', 'email', 'firstName', 'lastName'],
+          },
+          {
+            model: OrderItem,
+            as: 'orderItems',
+            include: [{ model: Product, as: 'product' }],
           },
         ],
       });
+      expect(result).toBeDefined();
+    });
+
+    it('should throw error when order not found', async () => {
+      jest.spyOn(Order, 'findOne').mockResolvedValue(null);
+
+      await expect(
+        orderService.getOrderByOrderNumber('non-existent-number')
+      ).rejects.toThrow('Order not found');
+    });
+  });
+
+  describe('getAllOrdersWithPagination', () => {
+    it('should get all orders with pagination successfully', async () => {
+      const mockFindAndCountAll = jest
+        .spyOn(Order, 'findAndCountAll')
+        .mockResolvedValue({
+          count: 1,
+          rows: [mockOrder],
+        } as any);
+
+      const result = await orderService.getAllOrdersWithPagination(
+        mockRequest as Request
+      );
+
+      expect(mockFindAndCountAll).toHaveBeenCalled();
+      expect(result.data).toBeDefined();
+      expect(result.pagination).toBeDefined();
     });
 
     it('should throw error when pagination not available', async () => {
-      const mockRequest = {} as unknown as Request;
+      const requestWithoutPagination = { query: {} };
 
-      await expect(orderService.listOrders(mockRequest)).rejects.toThrow(
-        'Pagination not available'
-      );
+      await expect(
+        orderService.getAllOrdersWithPagination(
+          requestWithoutPagination as Request
+        )
+      ).rejects.toThrow('Enhanced pagination not available');
     });
   });
 
-  describe('updateOrder', () => {
-    it('should update order successfully without userId', async () => {
-      const updateData: UpdateOrderClientInput = {
-        total: 149.99,
-        currency: 'EUR',
-      };
+  describe('getOrdersByUserId', () => {
+    it('should get orders by user ID successfully', async () => {
+      const mockFindAndCountAll = jest
+        .spyOn(Order, 'findAndCountAll')
+        .mockResolvedValue({
+          count: 1,
+          rows: [mockOrder],
+        } as any);
 
-      const result = await orderService.updateOrder(
-        'test-order-id',
-        updateData
+      const result = await orderService.getOrdersByUserId(
+        'test-user-id',
+        mockRequest as Request
       );
 
-      expect(Order.findOne).toHaveBeenCalledWith({
-        where: { id: 'test-order-id' },
+      expect(mockFindAndCountAll).toHaveBeenCalledWith({
+        where: { userId: 'test-user-id' },
+        include: [
+          {
+            model: User,
+            as: 'user',
+            attributes: ['id', 'email', 'firstName', 'lastName'],
+          },
+          {
+            model: OrderItem,
+            as: 'orderItems',
+            include: [{ model: Product, as: 'product' }],
+          },
+        ],
+        limit: 10,
+        offset: 0,
+        order: [['createdAt', 'DESC']] as any,
       });
-      expect(result).toEqual({
-        id: 'test-order-id',
-        number: 'ORD-1234567890-abc123',
-        userId: 'test-user-id',
-        status: OrderStatus.DRAFT,
-        total: 149.99,
-        currency: 'EUR',
-        createdAt: new Date('2023-01-01'),
-        updatedAt: new Date('2023-01-01'),
-        deletedAt: null,
-      });
+      expect(result.data).toBeDefined();
+      expect(result.pagination).toBeDefined();
     });
+  });
 
-    it('should update order successfully with userId', async () => {
-      const updateData: UpdateOrderClientInput = {
-        total: 149.99,
-      };
+  describe('getOrdersByStatus', () => {
+    it('should get orders by status successfully', async () => {
+      const mockFindAndCountAll = jest
+        .spyOn(Order, 'findAndCountAll')
+        .mockResolvedValue({
+          count: 1,
+          rows: [mockOrder],
+        } as any);
 
-      await orderService.updateOrder(
-        'test-order-id',
-        updateData,
-        'test-user-id'
+      const result = await orderService.getOrdersByStatus(
+        OrderStatus.CONFIRMED,
+        mockRequest as Request
       );
 
-      expect(Order.findOne).toHaveBeenCalledWith({
-        where: { id: 'test-order-id', userId: 'test-user-id' },
+      expect(mockFindAndCountAll).toHaveBeenCalledWith({
+        where: { status: OrderStatus.CONFIRMED },
+        include: [
+          {
+            model: User,
+            as: 'user',
+            attributes: ['id', 'email', 'firstName', 'lastName'],
+          },
+          {
+            model: OrderItem,
+            as: 'orderItems',
+            include: [{ model: Product, as: 'product' }],
+          },
+        ],
+        limit: 10,
+        offset: 0,
+        order: [['createdAt', 'DESC']] as any,
       });
+      expect(result.data).toBeDefined();
+      expect(result.pagination).toBeDefined();
+    });
+  });
+
+  describe('updateOrderById', () => {
+    it('should update order successfully', async () => {
+      const mockFindByPk = jest
+        .spyOn(Order, 'findByPk')
+        .mockResolvedValue(mockOrder as any);
+      const mockUpdate = jest
+        .spyOn(mockOrder, 'update')
+        .mockResolvedValue(mockOrder as any);
+
+      const result = await orderService.updateOrderById('test-order-id', {
+        status: OrderStatus.CONFIRMED,
+        notes: 'Updated notes',
+      });
+
+      expect(mockFindByPk).toHaveBeenCalledWith('test-order-id');
+      expect(mockUpdate).toHaveBeenCalledWith({
+        status: OrderStatus.CONFIRMED,
+        notes: 'Updated notes',
+      });
+      expect(result).toBeDefined();
     });
 
     it('should throw error when order not found', async () => {
-      (Order.findOne as jest.Mock).mockResolvedValue(null);
+      jest.spyOn(Order, 'findByPk').mockResolvedValue(null);
 
       await expect(
-        orderService.updateOrder('non-existent-id', { total: 100 })
+        orderService.updateOrderById('non-existent-id', {})
+      ).rejects.toThrow('Order not found');
+    });
+  });
+
+  describe('updateOrderStatusById', () => {
+    it('should update order status successfully', async () => {
+      const mockFindByPk = jest
+        .spyOn(Order, 'findByPk')
+        .mockResolvedValue(mockOrder as any);
+      const mockUpdate = jest
+        .spyOn(mockOrder, 'update')
+        .mockResolvedValue(mockOrder as any);
+
+      const result = await orderService.updateOrderStatusById(
+        'test-order-id',
+        OrderStatus.CONFIRMED
+      );
+
+      expect(mockFindByPk).toHaveBeenCalledWith('test-order-id');
+      expect(mockUpdate).toHaveBeenCalledWith({
+        status: OrderStatus.CONFIRMED,
+      });
+      expect(result).toBeDefined();
+    });
+  });
+
+  describe('addItemToOrder', () => {
+    it('should add item to order successfully', async () => {
+      const mockOrderFindByPk = jest
+        .spyOn(Order, 'findByPk')
+        .mockResolvedValue(mockOrder as any);
+      const mockProductFindByPk = jest
+        .spyOn(Product, 'findByPk')
+        .mockResolvedValue(mockProduct as any);
+      const mockOrderItemCreate = jest
+        .spyOn(OrderItem, 'create')
+        .mockResolvedValue(mockOrderItem as any);
+      const mockGetOrderById = jest
+        .spyOn(orderService, 'getOrderById')
+        .mockResolvedValue({} as any);
+
+      const result = await orderService.addItemToOrder('test-order-id', {
+        productId: 'test-product-id',
+        quantity: 2,
+      });
+
+      expect(mockOrderFindByPk).toHaveBeenCalledWith('test-order-id');
+      expect(mockProductFindByPk).toHaveBeenCalledWith('test-product-id');
+      expect(mockOrderItemCreate).toHaveBeenCalled();
+      expect(mockGetOrderById).toHaveBeenCalledWith('test-order-id');
+      expect(result).toBeDefined();
+    });
+
+    it('should throw error when order not found', async () => {
+      jest.spyOn(Order, 'findByPk').mockResolvedValue(null);
+
+      await expect(
+        orderService.addItemToOrder('non-existent-id', {
+          productId: 'test-product-id',
+          quantity: 2,
+        })
       ).rejects.toThrow('Order not found');
     });
 
-    it('should throw error when order is deleted', async () => {
-      const deletedOrder = {
+    it('should throw error when product not found', async () => {
+      jest.spyOn(Order, 'findByPk').mockResolvedValue(mockOrder as any);
+      jest.spyOn(Product, 'findByPk').mockResolvedValue(null);
+
+      await expect(
+        orderService.addItemToOrder('test-order-id', {
+          productId: 'non-existent-product-id',
+          quantity: 2,
+        })
+      ).rejects.toThrow('Product not found');
+    });
+
+    it('should throw error when product is not active', async () => {
+      const inactiveProduct = { ...mockProduct, isActive: false };
+      jest.spyOn(Order, 'findByPk').mockResolvedValue(mockOrder as any);
+      jest.spyOn(Product, 'findByPk').mockResolvedValue(inactiveProduct as any);
+
+      await expect(
+        orderService.addItemToOrder('test-order-id', {
+          productId: 'test-product-id',
+          quantity: 2,
+        })
+      ).rejects.toThrow('Product is not available');
+    });
+
+    it('should throw error when insufficient stock', async () => {
+      const lowStockProduct = { ...mockProduct, stock: 1 };
+      jest.spyOn(Order, 'findByPk').mockResolvedValue(mockOrder as any);
+      jest.spyOn(Product, 'findByPk').mockResolvedValue(lowStockProduct as any);
+
+      await expect(
+        orderService.addItemToOrder('test-order-id', {
+          productId: 'test-product-id',
+          quantity: 2,
+        })
+      ).rejects.toThrow('Insufficient product stock');
+    });
+  });
+
+  describe('updateOrderItemQuantity', () => {
+    it('should update order item quantity successfully', async () => {
+      const mockOrderItemFindByPk = jest
+        .spyOn(OrderItem, 'findByPk')
+        .mockResolvedValue(mockOrderItem as any);
+      const mockProductFindByPk = jest
+        .spyOn(Product, 'findByPk')
+        .mockResolvedValue(mockProduct as any);
+      const mockOrderFindByPk = jest
+        .spyOn(Order, 'findByPk')
+        .mockResolvedValue(mockOrder as any);
+      const mockGetOrderById = jest
+        .spyOn(orderService, 'getOrderById')
+        .mockResolvedValue({} as any);
+
+      const result = await orderService.updateOrderItemQuantity(
+        'test-order-id',
+        'test-order-item-id',
+        3
+      );
+
+      expect(mockOrderItemFindByPk).toHaveBeenCalledWith('test-order-item-id');
+      expect(mockProductFindByPk).toHaveBeenCalledWith('test-product-id');
+      expect(mockOrderFindByPk).toHaveBeenCalledWith('test-order-id');
+      expect(mockGetOrderById).toHaveBeenCalledWith('test-order-id');
+      expect(result).toBeDefined();
+    });
+
+    it('should throw error when quantity is less than 1', async () => {
+      await expect(
+        orderService.updateOrderItemQuantity(
+          'test-order-id',
+          'test-order-item-id',
+          0
+        )
+      ).rejects.toThrow('Quantity must be at least 1');
+    });
+
+    it('should throw error when order item not found', async () => {
+      jest.spyOn(OrderItem, 'findByPk').mockResolvedValue(null);
+
+      await expect(
+        orderService.updateOrderItemQuantity(
+          'test-order-id',
+          'non-existent-item-id',
+          3
+        )
+      ).rejects.toThrow('Order item not found');
+    });
+
+    it('should throw error when order item belongs to different order', async () => {
+      const wrongOrderItem = { ...mockOrderItem, orderId: 'wrong-order-id' };
+      jest
+        .spyOn(OrderItem, 'findByPk')
+        .mockResolvedValue(wrongOrderItem as any);
+
+      await expect(
+        orderService.updateOrderItemQuantity(
+          'test-order-id',
+          'test-order-item-id',
+          3
+        )
+      ).rejects.toThrow('Order item not found');
+    });
+  });
+
+  describe('removeItemFromOrder', () => {
+    it('should remove item from order successfully', async () => {
+      const mockOrderItemFindByPk = jest
+        .spyOn(OrderItem, 'findByPk')
+        .mockResolvedValue(mockOrderItem as any);
+      const mockProductFindByPk = jest
+        .spyOn(Product, 'findByPk')
+        .mockResolvedValue(mockProduct as any);
+      const mockOrderFindByPk = jest
+        .spyOn(Order, 'findByPk')
+        .mockResolvedValue(mockOrder as any);
+      const mockDestroy = jest
+        .spyOn(mockOrderItem, 'destroy')
+        .mockResolvedValue(undefined as any);
+      const mockGetOrderById = jest
+        .spyOn(orderService, 'getOrderById')
+        .mockResolvedValue({} as any);
+
+      const result = await orderService.removeItemFromOrder(
+        'test-order-id',
+        'test-order-item-id'
+      );
+
+      expect(mockOrderItemFindByPk).toHaveBeenCalledWith('test-order-item-id');
+      expect(mockProductFindByPk).toHaveBeenCalledWith('test-product-id');
+      expect(mockOrderFindByPk).toHaveBeenCalledWith('test-order-id');
+      expect(mockDestroy).toHaveBeenCalled();
+      expect(mockGetOrderById).toHaveBeenCalledWith('test-order-id');
+      expect(result).toBeDefined();
+    });
+  });
+
+  describe('confirmOrderById', () => {
+    it('should confirm order successfully', async () => {
+      const mockFindByPk = jest.spyOn(Order, 'findByPk').mockResolvedValue({
         ...mockOrder,
-        deletedAt: new Date('2023-01-01'),
-      };
-      (Order.findOne as jest.Mock).mockResolvedValue(deletedOrder);
+        orderItems: [mockOrderItem],
+      } as any);
+      const mockUpdate = jest
+        .spyOn(mockOrder, 'update')
+        .mockResolvedValue(mockOrder as any);
 
-      await expect(
-        orderService.updateOrder('test-order-id', { total: 100 })
-      ).rejects.toThrow(
-        'Order is deleted by admin; no further actions allowed.'
-      );
-    });
-  });
+      const result = await orderService.confirmOrderById('test-order-id');
 
-  describe('updateOrderAdmin', () => {
-    it('should update order successfully for admin', async () => {
-      const updateData: UpdateOrderAdminInput = {
-        userId: 'new-user-id',
-        number: 'ORD-NEW-123',
-        total: 299.99,
-        currency: 'GBP',
-        status: 'paid',
-      };
-
-      const result = await orderService.updateOrderAdmin(
-        'test-order-id',
-        updateData
-      );
-
-      expect(Order.findByPk).toHaveBeenCalledWith('test-order-id');
-      expect(result).toEqual({
-        id: 'test-order-id',
-        number: 'ORD-NEW-123',
-        userId: 'new-user-id',
-        status: 'paid',
-        total: 299.99,
-        currency: 'GBP',
-        createdAt: new Date('2023-01-01'),
-        updatedAt: new Date('2023-01-01'),
-        deletedAt: null,
+      expect(mockFindByPk).toHaveBeenCalledWith('test-order-id', {
+        include: [{ model: OrderItem, as: 'orderItems' }],
       });
+      expect(mockUpdate).toHaveBeenCalledWith({
+        status: OrderStatus.CONFIRMED,
+      });
+      expect(result).toBeDefined();
     });
 
-    it('should update only provided fields', async () => {
-      const updateData: UpdateOrderAdminInput = {
-        total: 299.99,
-      };
-
-      await orderService.updateOrderAdmin('test-order-id', updateData);
-    });
-
-    it('should throw error when order not found', async () => {
-      (Order.findByPk as jest.Mock).mockResolvedValue(null);
+    it('should throw error when order is not in draft status', async () => {
+      const confirmedOrder = { ...mockOrder, status: OrderStatus.CONFIRMED };
+      jest.spyOn(Order, 'findByPk').mockResolvedValue(confirmedOrder as any);
 
       await expect(
-        orderService.updateOrderAdmin('non-existent-id', { total: 100 })
-      ).rejects.toThrow('Order not found');
+        orderService.confirmOrderById('test-order-id')
+      ).rejects.toThrow('Order can only be confirmed from draft status');
+    });
+
+    it('should throw error when order has no items', async () => {
+      const emptyOrder = { ...mockOrder, orderItems: [] };
+      jest.spyOn(Order, 'findByPk').mockResolvedValue(emptyOrder as any);
+
+      await expect(
+        orderService.confirmOrderById('test-order-id')
+      ).rejects.toThrow('Cannot confirm order with no items');
     });
   });
 
-  describe('softDeleteOrder', () => {
+  describe('cancelOrderById', () => {
+    it('should cancel order successfully', async () => {
+      const mockFindByPk = jest.spyOn(Order, 'findByPk').mockResolvedValue({
+        ...mockOrder,
+        orderItems: [mockOrderItem],
+      } as any);
+      const mockProductFindByPk = jest
+        .spyOn(Product, 'findByPk')
+        .mockResolvedValue(mockProduct as any);
+      const mockUpdate = jest
+        .spyOn(mockOrder, 'update')
+        .mockResolvedValue(mockOrder as any);
+
+      const result = await orderService.cancelOrderById('test-order-id');
+
+      expect(mockFindByPk).toHaveBeenCalledWith('test-order-id', {
+        include: [{ model: OrderItem, as: 'orderItems' }],
+      });
+      expect(mockUpdate).toHaveBeenCalledWith({
+        status: OrderStatus.CANCELLED,
+      });
+      expect(result).toBeDefined();
+    });
+
+    it('should throw error when order is delivered', async () => {
+      const deliveredOrder = { ...mockOrder, status: OrderStatus.DELIVERED };
+      jest.spyOn(Order, 'findByPk').mockResolvedValue(deliveredOrder as any);
+
+      await expect(
+        orderService.cancelOrderById('test-order-id')
+      ).rejects.toThrow('Cannot cancel delivered order');
+    });
+  });
+
+  describe('softDeleteOrderById', () => {
     it('should soft delete order successfully', async () => {
-      const result = await orderService.softDeleteOrder('test-order-id');
+      const mockFindByPk = jest
+        .spyOn(Order, 'findByPk')
+        .mockResolvedValue(mockOrder as any);
+      const mockDestroy = jest
+        .spyOn(mockOrder, 'destroy')
+        .mockResolvedValue(undefined as any);
 
-      expect(Order.findByPk).toHaveBeenCalledWith('test-order-id');
-      expect(result).toEqual({ message: 'Order deleted successfully' });
+      const result = await orderService.softDeleteOrderById('test-order-id');
+
+      expect(mockFindByPk).toHaveBeenCalledWith('test-order-id');
+      expect(mockDestroy).toHaveBeenCalled();
+      expect(result.message).toBe('Order deleted successfully');
     });
 
     it('should throw error when order not found', async () => {
-      (Order.findByPk as jest.Mock).mockResolvedValue(null);
+      jest.spyOn(Order, 'findByPk').mockResolvedValue(null);
 
       await expect(
-        orderService.softDeleteOrder('non-existent-id')
+        orderService.softDeleteOrderById('non-existent-id')
       ).rejects.toThrow('Order not found');
     });
   });
 
-  describe('restoreOrder', () => {
-    it('should restore order successfully', async () => {
-      const deletedOrder = {
-        ...mockOrder,
-        deletedAt: new Date('2023-01-01'),
-        user: undefined,
-        update: jest.fn().mockImplementation(updateData => {
-          Object.assign(deletedOrder, updateData);
-          return Promise.resolve({
-            ...deletedOrder,
-            user: undefined,
-          });
-        }),
-        restore: jest.fn().mockImplementation(() => {
-          (deletedOrder as any).deletedAt = null;
-          return Promise.resolve({
-            ...deletedOrder,
-            user: undefined,
-          });
-        }),
-        destroy: jest.fn(),
-      };
-      (Order.findByPk as jest.Mock).mockResolvedValue(deletedOrder);
+  describe('restoreDeletedOrderById', () => {
+    it('should restore deleted order successfully', async () => {
+      const deletedOrder = { ...mockOrder, deletedAt: new Date() };
+      const mockFindByPk = jest
+        .spyOn(Order, 'findByPk')
+        .mockResolvedValue(deletedOrder as any);
+      const mockRestore = jest
+        .spyOn(mockOrder, 'restore')
+        .mockResolvedValue(undefined as any);
 
-      const result = await orderService.restoreOrder('test-order-id');
+      const result =
+        await orderService.restoreDeletedOrderById('test-order-id');
 
-      expect(Order.findByPk).toHaveBeenCalledWith('test-order-id', {
+      expect(mockFindByPk).toHaveBeenCalledWith('test-order-id', {
         paranoid: false,
       });
-      expect(result).toEqual({
-        id: 'test-order-id',
-        number: 'ORD-1234567890-abc123',
-        userId: 'test-user-id',
-        status: OrderStatus.DRAFT,
-        total: 99.99,
-        currency: 'USD',
-        createdAt: new Date('2023-01-01'),
-        updatedAt: new Date('2023-01-01'),
-        deletedAt: null,
-      });
+      expect(mockRestore).toHaveBeenCalled();
+      expect(result).toBeDefined();
     });
 
     it('should throw error when order not found', async () => {
-      (Order.findByPk as jest.Mock).mockResolvedValue(null);
+      jest.spyOn(Order, 'findByPk').mockResolvedValue(null);
 
       await expect(
-        orderService.restoreOrder('non-existent-id')
+        orderService.restoreDeletedOrderById('non-existent-id')
       ).rejects.toThrow('Order not found');
     });
 
     it('should throw error when order is not deleted', async () => {
-      await expect(orderService.restoreOrder('test-order-id')).rejects.toThrow(
-        'Order is not deleted'
-      );
+      const activeOrder = { ...mockOrder, deletedAt: null };
+      jest.spyOn(Order, 'findByPk').mockResolvedValue(activeOrder as any);
+
+      await expect(
+        orderService.restoreDeletedOrderById('test-order-id')
+      ).rejects.toThrow('Order is not deleted');
     });
   });
 });

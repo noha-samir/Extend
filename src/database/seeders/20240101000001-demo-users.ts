@@ -1,36 +1,57 @@
+import { QueryInterface } from 'sequelize';
 import bcrypt from 'bcryptjs';
 
-export default {
-  up: async (queryInterface: any) => {
-    const hashedPassword = await bcrypt.hash('admin123', 12);
+export async function up(queryInterface: QueryInterface): Promise<void> {
+  const hashedPassword = await bcrypt.hash('password123', 12);
 
-    await queryInterface.bulkInsert('users', [
-      {
-        id: '550e8400-e29b-41d4-a716-446655440001',
-        email: 'admin@example.com',
-        password: hashedPassword,
-        firstName: 'Admin',
-        lastName: 'User',
-        role: 'admin',
-        isActive: true,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      },
-      {
-        id: '550e8400-e29b-41d4-a716-446655440002',
-        email: 'client@example.com',
-        password: hashedPassword,
-        firstName: 'Client',
-        lastName: 'User',
-        role: 'client',
-        isActive: true,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      },
-    ]);
-  },
+  await queryInterface.bulkInsert('user', [
+    {
+      id: '550e8400-e29b-41d4-a716-446655440001',
+      email: 'admin@ecommerce.com',
+      password: hashedPassword,
+      firstName: 'Admin',
+      lastName: 'User',
+      role: 'admin',
+      isActive: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    },
+    {
+      id: '550e8400-e29b-41d4-a716-446655440002',
+      email: 'john.doe@example.com',
+      password: hashedPassword,
+      firstName: 'John',
+      lastName: 'Doe',
+      role: 'client',
+      isActive: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    },
+    {
+      id: '550e8400-e29b-41d4-a716-446655440003',
+      email: 'jane.smith@example.com',
+      password: hashedPassword,
+      firstName: 'Jane',
+      lastName: 'Smith',
+      role: 'client',
+      isActive: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    },
+    {
+      id: '550e8400-e29b-41d4-a716-446655440004',
+      email: 'bob.wilson@example.com',
+      password: hashedPassword,
+      firstName: 'Bob',
+      lastName: 'Wilson',
+      role: 'client',
+      isActive: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    },
+  ]);
+}
 
-  down: async (queryInterface: any) => {
-    await queryInterface.bulkDelete('users', {}, {});
-  },
-};
+export async function down(queryInterface: QueryInterface): Promise<void> {
+  await queryInterface.bulkDelete('user', {});
+}

@@ -6,7 +6,7 @@ import { formatUser, formatUserList } from './users.formatter';
 import { CreateUserInput, UpdateUserInput } from './users.validator';
 
 export class UserService {
-  async createUser(data: CreateUserInput) {
+  async createNewUser(data: CreateUserInput) {
     const hashedPassword = await bcrypt.hash(data.password, 12);
 
     const userData: any = {
@@ -23,7 +23,7 @@ export class UserService {
     return formatUser(user);
   }
 
-  async getUser(id: string) {
+  async getUserById(id: string) {
     const user = await User.findByPk(id);
     if (!user) {
       throw new Error('User not found');
@@ -32,10 +32,19 @@ export class UserService {
     return formatUser(user);
   }
 
-  async listUsers(req: Request) {
-    const { pagination } = req;
-    if (!pagination) {
-      throw new Error('Pagination not available');
+  async getUserByEmail(email: string) {
+    const user = await User.findOne({ where: { email } });
+    if (!user) {
+      throw new Error('User not found');
+    }
+
+    return formatUser(user);
+  }
+
+  async getAllUsersWithPagination(req: Request) {
+    const { enhancedPagination } = req;
+    if (!enhancedPagination) {
+      throw new Error('Enhanced pagination not available');
     }
 
     // Build query options
@@ -45,8 +54,8 @@ export class UserService {
     // Add pagination
     const options = {
       ...queryOptions,
-      limit: pagination.limit,
-      offset: pagination.offset,
+      limit: enhancedPagination.limit,
+      offset: enhancedPagination.offset,
     };
 
     const { count, rows } = await User.findAndCountAll(options);
@@ -54,15 +63,15 @@ export class UserService {
     return {
       data: formatUserList(rows),
       pagination: {
-        page: pagination.page,
-        limit: pagination.limit,
+        page: enhancedPagination.page,
+        limit: enhancedPagination.limit,
         total: count,
-        totalPages: Math.ceil(count / pagination.limit),
+        totalPages: Math.ceil(count / enhancedPagination.limit),
       },
     };
   }
 
-  async updateUser(id: string, data: UpdateUserInput) {
+  async updateUserById(id: string, data: UpdateUserInput) {
     const user = await User.findByPk(id);
     if (!user) {
       throw new Error('User not found');
@@ -82,7 +91,7 @@ export class UserService {
     return formatUser(user);
   }
 
-  async softDeleteUser(id: string) {
+  async softDeleteUserById(id: string) {
     const user = await User.findByPk(id);
     if (!user) {
       throw new Error('User not found');
@@ -92,7 +101,7 @@ export class UserService {
     return { message: 'User deleted successfully' };
   }
 
-  async restoreUser(id: string) {
+  async restoreDeletedUserById(id: string) {
     const user = await User.findByPk(id, { paranoid: false });
     if (!user) {
       throw new Error('User not found');
@@ -104,6 +113,73 @@ export class UserService {
 
     await user.restore();
     return formatUser(user);
+  }
+
+  async activateUserById(id: string) {
+    const user = await User.findByPk(id);
+    if (!user) {
+      throw new Error('User not found');
+    }
+
+    await user.update({ isActive: true });
+    return formatUser(user);
+  }
+
+  async deactivateUserById(id: string) {
+    const user = await User.findByPk(id);
+    if (!user) {
+      throw new Error('User not found');
+    }
+
+    await user.update({ isActive: false });
+    return formatUser(user);
+  }
+
+  async changeUserRoleById(id: string, newRole: UserRole) {
+    const user = await User.findByPk(id);
+    if (!user) {
+      throw new Error('User not found');
+    }
+
+    await user.update({ role: newRole });
+    return formatUser(user);
+  }
+
+  // Add missing methods for auth controller
+  async findByEmail(email: string) {
+    const user = await User.findOne({ where: { email } });
+    if (!user) {
+      throw new Error('User not found');
+    }
+    return user;
+  }
+
+  async findById(id: string) {
+    const user = await User.findByPk(id);
+    if (!user) {
+      throw new Error('User not found');
+    }
+    return user;
+  }
+
+  async updateUser(id: string, data: UpdateUserInput) {
+    const user = await User.findByPk(id);
+    if (!user) {
+      throw new Error('User not found');
+    }
+
+    const updateData: any = {};
+    if (data.email !== undefined) updateData.email = data.email;
+    if (data.firstName !== undefined) updateData.firstName = data.firstName;
+    if (data.lastName !== undefined) updateData.lastName = data.lastName;
+    if (data.role !== undefined) updateData.role = data.role;
+    if (data.isActive !== undefined) updateData.isActive = data.isActive;
+    if (data.password !== undefined) {
+      updateData.password = await bcrypt.hash(data.password, 12);
+    }
+
+    await user.update(updateData);
+    return user;
   }
 }
 

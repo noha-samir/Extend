@@ -7,6 +7,7 @@ jest.mock('jsonwebtoken', () => ({
 }));
 
 import jwt from 'jsonwebtoken';
+import { MESSAGES } from '../../../constants/messages';
 
 describe('Auth Middleware', () => {
   let mockRequest: Partial<Request>;
@@ -52,7 +53,9 @@ describe('Auth Middleware', () => {
 
     expect(mockResponse.status).toHaveBeenCalledWith(401);
     expect(mockResponse.json).toHaveBeenCalledWith({
-      message: 'Missing Authorization',
+      success: false,
+      message: MESSAGES.UNAUTHORIZED,
+      error: 'Missing Authorization header',
     });
     expect(mockNext).not.toHaveBeenCalled();
   });
@@ -73,30 +76,9 @@ describe('Auth Middleware', () => {
 
     expect(mockResponse.status).toHaveBeenCalledWith(401);
     expect(mockResponse.json).toHaveBeenCalledWith({
-      message: 'Invalid token',
-    });
-    expect(mockNext).not.toHaveBeenCalled();
-  });
-
-  it('should return 401 when token is invalid', () => {
-    const mockToken = 'invalid.jwt.token';
-
-    mockRequest = {
-      headers: {
-        authorization: `Bearer ${mockToken}`,
-      },
-    };
-
-    (jwt.verify as jest.Mock).mockImplementation(() => {
-      throw new Error('Invalid token');
-    });
-
-    const authMiddleware = auth(true);
-    authMiddleware(mockRequest as Request, mockResponse as Response, mockNext);
-
-    expect(mockResponse.status).toHaveBeenCalledWith(401);
-    expect(mockResponse.json).toHaveBeenCalledWith({
-      message: 'Invalid token',
+      success: false,
+      message: MESSAGES.UNAUTHORIZED,
+      error: 'Invalid token',
     });
     expect(mockNext).not.toHaveBeenCalled();
   });
@@ -149,7 +131,9 @@ describe('Auth Middleware', () => {
 
     expect(mockResponse.status).toHaveBeenCalledWith(401);
     expect(mockResponse.json).toHaveBeenCalledWith({
-      message: 'Invalid token',
+      success: false,
+      message: MESSAGES.UNAUTHORIZED,
+      error: 'Invalid token',
     });
     expect(mockNext).not.toHaveBeenCalled();
   });
@@ -161,16 +145,14 @@ describe('Auth Middleware', () => {
       },
     };
 
-    (jwt.verify as jest.Mock).mockImplementation(() => {
-      throw new Error('Invalid token');
-    });
-
     const authMiddleware = auth(true);
     authMiddleware(mockRequest as Request, mockResponse as Response, mockNext);
 
     expect(mockResponse.status).toHaveBeenCalledWith(401);
     expect(mockResponse.json).toHaveBeenCalledWith({
-      message: 'Invalid token',
+      success: false,
+      message: MESSAGES.UNAUTHORIZED,
+      error: 'Invalid token format',
     });
     expect(mockNext).not.toHaveBeenCalled();
   });

@@ -19,6 +19,12 @@ export const updateUserSchema = Joi.object({
   isActive: Joi.boolean().optional(),
 });
 
+export const updateProfileSchema = Joi.object({
+  email: Joi.string().email().optional(),
+  firstName: Joi.string().min(1).max(100).optional(),
+  lastName: Joi.string().min(1).max(100).optional(),
+});
+
 export type CreateUserInput = {
   email: string;
   password: string;

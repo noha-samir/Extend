@@ -1,5 +1,11 @@
 import { Request, Response, NextFunction } from 'express';
-import { requireRole, requireAnyRole } from '../../../middleware/rbac';
+import { StatusCodes } from 'http-status-codes';
+import {
+  authorize,
+  requireRole,
+  requireAnyRole,
+} from '../../../middleware/rbac';
+import { MESSAGES } from '../../../constants/messages';
 
 // Extend Express Request interface to include user property
 declare global {
@@ -23,7 +29,109 @@ describe('RBAC Middleware', () => {
     };
   });
 
-  describe('requireRole', () => {
+  describe('authorize function', () => {
+    it('should allow access when user has one of the required roles', () => {
+      mockRequest = {
+        user: { id: 'user-id', role: 'admin' },
+      };
+
+      const middleware = authorize(['admin', 'client']);
+      middleware(mockRequest as Request, mockResponse as Response, mockNext);
+
+      expect(mockNext).toHaveBeenCalled();
+    });
+
+    it('should allow access when user has another required role', () => {
+      mockRequest = {
+        user: { id: 'user-id', role: 'client' },
+      };
+
+      const middleware = authorize(['admin', 'client']);
+      middleware(mockRequest as Request, mockResponse as Response, mockNext);
+
+      expect(mockNext).toHaveBeenCalled();
+    });
+
+    it('should deny access when user has none of the required roles', () => {
+      mockRequest = {
+        user: { id: 'user-id', role: 'client' },
+      };
+
+      const middleware = authorize(['admin']);
+      middleware(mockRequest as Request, mockResponse as Response, mockNext);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.FORBIDDEN);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: MESSAGES.FORBIDDEN,
+        error: 'Access denied. Required roles: admin',
+      });
+      expect(mockNext).not.toHaveBeenCalled();
+    });
+
+    it('should deny access when user is not authenticated', () => {
+      mockRequest = {};
+
+      const middleware = authorize(['admin', 'client']);
+      middleware(mockRequest as Request, mockResponse as Response, mockNext);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(
+        StatusCodes.UNAUTHORIZED
+      );
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: MESSAGES.UNAUTHORIZED,
+        error: 'User not authenticated',
+      });
+      expect(mockNext).not.toHaveBeenCalled();
+    });
+
+    it('should work with single role array', () => {
+      mockRequest = {
+        user: { id: 'user-id', role: 'admin' },
+      };
+
+      const middleware = authorize(['admin']);
+      middleware(mockRequest as Request, mockResponse as Response, mockNext);
+
+      expect(mockNext).toHaveBeenCalled();
+    });
+
+    it('should work with empty role array', () => {
+      mockRequest = {
+        user: { id: 'user-id', role: 'admin' },
+      };
+
+      const middleware = authorize([]);
+      middleware(mockRequest as Request, mockResponse as Response, mockNext);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.FORBIDDEN);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: MESSAGES.FORBIDDEN,
+        error: 'Access denied. Required roles: ',
+      });
+      expect(mockNext).not.toHaveBeenCalled();
+    });
+
+    it('should show correct error message with multiple required roles', () => {
+      mockRequest = {
+        user: { id: 'user-id', role: 'client' },
+      };
+
+      const middleware = authorize(['admin', 'super-admin']);
+      middleware(mockRequest as Request, mockResponse as Response, mockNext);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.FORBIDDEN);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: MESSAGES.FORBIDDEN,
+        error: 'Access denied. Required roles: admin, super-admin',
+      });
+    });
+  });
+
+  describe('requireRole function (backward compatibility)', () => {
     it('should allow access when user has required role', () => {
       mockRequest = {
         user: { id: 'user-id', role: 'admin' },
@@ -43,9 +151,11 @@ describe('RBAC Middleware', () => {
       const middleware = requireRole('admin');
       middleware(mockRequest as Request, mockResponse as Response, mockNext);
 
-      expect(mockResponse.status).toHaveBeenCalledWith(403);
+      expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.FORBIDDEN);
       expect(mockResponse.json).toHaveBeenCalledWith({
-        message: 'Forbidden',
+        success: false,
+        message: MESSAGES.FORBIDDEN,
+        error: 'Access denied. Required roles: admin',
       });
       expect(mockNext).not.toHaveBeenCalled();
     });
@@ -56,9 +166,13 @@ describe('RBAC Middleware', () => {
       const middleware = requireRole('admin');
       middleware(mockRequest as Request, mockResponse as Response, mockNext);
 
-      expect(mockResponse.status).toHaveBeenCalledWith(403);
+      expect(mockResponse.status).toHaveBeenCalledWith(
+        StatusCodes.UNAUTHORIZED
+      );
       expect(mockResponse.json).toHaveBeenCalledWith({
-        message: 'Forbidden',
+        success: false,
+        message: MESSAGES.UNAUTHORIZED,
+        error: 'User not authenticated',
       });
       expect(mockNext).not.toHaveBeenCalled();
     });
@@ -75,7 +189,7 @@ describe('RBAC Middleware', () => {
     });
   });
 
-  describe('requireAnyRole', () => {
+  describe('requireAnyRole function (backward compatibility)', () => {
     it('should allow access when user has one of the required roles', () => {
       mockRequest = {
         user: { id: 'user-id', role: 'admin' },
@@ -106,9 +220,11 @@ describe('RBAC Middleware', () => {
       const middleware = requireAnyRole(['admin']);
       middleware(mockRequest as Request, mockResponse as Response, mockNext);
 
-      expect(mockResponse.status).toHaveBeenCalledWith(403);
+      expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.FORBIDDEN);
       expect(mockResponse.json).toHaveBeenCalledWith({
-        message: 'Forbidden',
+        success: false,
+        message: MESSAGES.FORBIDDEN,
+        error: 'Access denied. Required roles: admin',
       });
       expect(mockNext).not.toHaveBeenCalled();
     });
@@ -119,9 +235,13 @@ describe('RBAC Middleware', () => {
       const middleware = requireAnyRole(['admin', 'client']);
       middleware(mockRequest as Request, mockResponse as Response, mockNext);
 
-      expect(mockResponse.status).toHaveBeenCalledWith(403);
+      expect(mockResponse.status).toHaveBeenCalledWith(
+        StatusCodes.UNAUTHORIZED
+      );
       expect(mockResponse.json).toHaveBeenCalledWith({
-        message: 'Forbidden',
+        success: false,
+        message: MESSAGES.UNAUTHORIZED,
+        error: 'User not authenticated',
       });
       expect(mockNext).not.toHaveBeenCalled();
     });
@@ -145,9 +265,11 @@ describe('RBAC Middleware', () => {
       const middleware = requireAnyRole([]);
       middleware(mockRequest as Request, mockResponse as Response, mockNext);
 
-      expect(mockResponse.status).toHaveBeenCalledWith(403);
+      expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.FORBIDDEN);
       expect(mockResponse.json).toHaveBeenCalledWith({
-        message: 'Forbidden',
+        success: false,
+        message: MESSAGES.FORBIDDEN,
+        error: 'Access denied. Required roles: ',
       });
       expect(mockNext).not.toHaveBeenCalled();
     });

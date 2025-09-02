@@ -92,6 +92,56 @@ jest.mock('../../../modules/products/products.service');
 
 const mockProductService = productService as jest.Mocked<typeof productService>;
 
+// Mock Category object
+const mockCategory = {
+  id: 'category-id',
+  name: 'Electronics',
+  description: 'Electronic devices and accessories',
+  slug: 'electronics',
+  icon: 'device',
+  isActive: true,
+  sortOrder: 0,
+  createdAt: new Date('2023-01-01'),
+  updatedAt: new Date('2023-01-01'),
+  deletedAt: undefined,
+  products: [],
+  $add: jest.fn(),
+  $set: jest.fn(),
+  $get: jest.fn(),
+  $create: jest.fn(),
+  $has: jest.fn(),
+  $count: jest.fn(),
+  $remove: jest.fn(),
+  $addMultiple: jest.fn(),
+  $setMultiple: jest.fn(),
+  $getMultiple: jest.fn(),
+  $createMultiple: jest.fn(),
+  $hasMultiple: jest.fn(),
+  $countMultiple: jest.fn(),
+  $removeMultiple: jest.fn(),
+  $addAll: jest.fn(),
+  $setAll: jest.fn(),
+  $getAll: jest.fn(),
+  $createAll: jest.fn(),
+  $hasAll: jest.fn(),
+  $countAll: jest.fn(),
+  $removeAll: jest.fn(),
+  $addAny: jest.fn(),
+  $setAny: jest.fn(),
+  $getAny: jest.fn(),
+  $createAny: jest.fn(),
+  $hasAny: jest.fn(),
+  $countAny: jest.fn(),
+  $removeAny: jest.fn(),
+  $addNone: jest.fn(),
+  $setNone: jest.fn(),
+  $getNone: jest.fn(),
+  $createNone: jest.fn(),
+  $hasNone: jest.fn(),
+  $countNone: jest.fn(),
+  $removeNone: jest.fn(),
+} as any;
+
 const mockProduct = {
   id: 'test-product-id',
   name: 'Test Product',
@@ -99,7 +149,8 @@ const mockProduct = {
   price: 99.99,
   stock: 50,
   imageUrl: 'https://example.com/image.jpg',
-  category: 'Electronics',
+  categoryId: 'category-id',
+  category: mockCategory,
   isActive: true,
   createdAt: new Date('2023-01-01'),
   updatedAt: new Date('2023-01-01'),
@@ -151,29 +202,56 @@ describe('ProductController', () => {
           price: 99.99,
           stock: 50,
           imageUrl: 'https://example.com/image.jpg',
-          category: 'Electronics',
+          category: 'category-id',
           isActive: true,
         },
       };
 
-      mockProductService.createProduct.mockResolvedValue(mockProduct);
+      const formattedProduct = {
+        ...mockProduct,
+        createdAt: mockProduct.createdAt.toISOString(),
+        updatedAt: mockProduct.updatedAt.toISOString(),
+        deletedAt: null,
+        category: {
+          ...mockProduct.category,
+          createdAt: mockProduct.category.createdAt.toISOString(),
+          updatedAt: mockProduct.category.updatedAt.toISOString(),
+          deletedAt: mockProduct.category.deletedAt?.toISOString() ?? null,
+        },
+      };
+      mockProductService.createNewProduct.mockResolvedValue(formattedProduct);
 
       await productController.create(
         mockRequest as Request,
         mockResponse as Response
       );
 
-      expect(mockProductService.createProduct).toHaveBeenCalledWith({
+      expect(mockProductService.createNewProduct).toHaveBeenCalledWith({
         name: 'Test Product',
         description: 'Test description',
         price: 99.99,
         stock: 50,
         imageUrl: 'https://example.com/image.jpg',
-        category: 'Electronics',
+        category: 'category-id',
         isActive: true,
       });
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.CREATED);
-      expect(jsonMock).toHaveBeenCalledWith(mockProduct);
+      expect(jsonMock).toHaveBeenCalledWith({
+        success: true,
+        message: expect.any(String),
+        data: {
+          ...mockProduct,
+          createdAt: mockProduct.createdAt.toISOString(),
+          updatedAt: mockProduct.updatedAt.toISOString(),
+          deletedAt: null,
+          category: {
+            ...mockProduct.category,
+            createdAt: mockProduct.category.createdAt.toISOString(),
+            updatedAt: mockProduct.category.updatedAt.toISOString(),
+            deletedAt: mockProduct.category.deletedAt?.toISOString() ?? null,
+          },
+        },
+      });
     });
 
     it('should handle validation errors', async () => {
@@ -193,7 +271,9 @@ describe('ProductController', () => {
 
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
       expect(jsonMock).toHaveBeenCalledWith({
+        success: false,
         message: expect.any(String),
+        error: expect.any(String),
       });
     });
 
@@ -208,7 +288,7 @@ describe('ProductController', () => {
         },
       };
 
-      mockProductService.createProduct.mockRejectedValue(
+      mockProductService.createNewProduct.mockRejectedValue(
         new Error('Database error')
       );
 
@@ -219,7 +299,9 @@ describe('ProductController', () => {
 
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
       expect(jsonMock).toHaveBeenCalledWith({
-        message: 'Database error',
+        success: false,
+        message: expect.any(String),
+        error: 'Database error',
       });
     });
   });
@@ -230,18 +312,34 @@ describe('ProductController', () => {
         params: { id: 'test-product-id' },
       };
 
-      mockProductService.getProduct.mockResolvedValue(mockProduct);
+      const formattedProduct = {
+        ...mockProduct,
+        createdAt: mockProduct.createdAt.toISOString(),
+        updatedAt: mockProduct.updatedAt.toISOString(),
+        deletedAt: null,
+        category: {
+          ...mockProduct.category,
+          createdAt: mockProduct.category.createdAt.toISOString(),
+          updatedAt: mockProduct.category.updatedAt.toISOString(),
+          deletedAt: mockProduct.category.deletedAt?.toISOString() ?? null,
+        },
+      };
+      mockProductService.getProductById.mockResolvedValue(formattedProduct);
 
       await productController.get(
         mockRequest as Request,
         mockResponse as Response
       );
 
-      expect(mockProductService.getProduct).toHaveBeenCalledWith(
+      expect(mockProductService.getProductById).toHaveBeenCalledWith(
         'test-product-id'
       );
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.OK);
-      expect(jsonMock).toHaveBeenCalledWith(mockProduct);
+      expect(jsonMock).toHaveBeenCalledWith({
+        success: true,
+        message: expect.any(String),
+        data: formattedProduct,
+      });
     });
 
     it('should return 400 when ID is missing', async () => {
@@ -256,7 +354,9 @@ describe('ProductController', () => {
 
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
       expect(jsonMock).toHaveBeenCalledWith({
-        message: 'Product ID is required',
+        success: false,
+        message: expect.any(String),
+        error: 'Product ID is required',
       });
     });
 
@@ -265,7 +365,7 @@ describe('ProductController', () => {
         params: { id: 'non-existent-id' },
       };
 
-      mockProductService.getProduct.mockRejectedValue(
+      mockProductService.getProductById.mockRejectedValue(
         new Error('Product not found')
       );
 
@@ -276,7 +376,9 @@ describe('ProductController', () => {
 
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.NOT_FOUND);
       expect(jsonMock).toHaveBeenCalledWith({
-        message: 'Product not found',
+        success: false,
+        message: expect.any(String),
+        error: 'Product not found',
       });
     });
   });
@@ -284,7 +386,20 @@ describe('ProductController', () => {
   describe('list', () => {
     it('should return paginated product list', async () => {
       const mockPaginationResult = {
-        data: [mockProduct],
+        data: [
+          {
+            ...mockProduct,
+            createdAt: mockProduct.createdAt.toISOString(),
+            updatedAt: mockProduct.updatedAt.toISOString(),
+            deletedAt: null,
+            category: {
+              ...mockProduct.category,
+              createdAt: mockProduct.category.createdAt.toISOString(),
+              updatedAt: mockProduct.category.updatedAt.toISOString(),
+              deletedAt: mockProduct.category.deletedAt?.toISOString() ?? null,
+            },
+          },
+        ],
         pagination: {
           page: 1,
           limit: 10,
@@ -297,16 +412,25 @@ describe('ProductController', () => {
         query: { page: '1', limit: '10' },
       };
 
-      mockProductService.listProducts.mockResolvedValue(mockPaginationResult);
+      mockProductService.getAllProductsWithPagination.mockResolvedValue(
+        mockPaginationResult
+      );
 
       await productController.list(
         mockRequest as Request,
         mockResponse as Response
       );
 
-      expect(mockProductService.listProducts).toHaveBeenCalledWith(mockRequest);
+      expect(
+        mockProductService.getAllProductsWithPagination
+      ).toHaveBeenCalledWith(mockRequest);
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.OK);
-      expect(jsonMock).toHaveBeenCalledWith(mockPaginationResult);
+      expect(jsonMock).toHaveBeenCalledWith({
+        success: true,
+        message: expect.any(String),
+        data: mockPaginationResult.data,
+        pagination: mockPaginationResult.pagination,
+      });
     });
 
     it('should handle service errors', async () => {
@@ -314,7 +438,7 @@ describe('ProductController', () => {
         query: { page: '1', limit: '10' },
       };
 
-      mockProductService.listProducts.mockRejectedValue(
+      mockProductService.getAllProductsWithPagination.mockRejectedValue(
         new Error('Database error')
       );
 
@@ -325,7 +449,9 @@ describe('ProductController', () => {
 
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
       expect(jsonMock).toHaveBeenCalledWith({
-        message: 'Database error',
+        success: false,
+        message: expect.any(String),
+        error: 'Database error',
       });
     });
   });
@@ -346,15 +472,24 @@ describe('ProductController', () => {
         name: 'Updated Product',
         price: 149.99,
         stock: 25,
+        createdAt: mockProduct.createdAt.toISOString(),
+        updatedAt: mockProduct.updatedAt.toISOString(),
+        deletedAt: null,
+        category: {
+          ...mockProduct.category,
+          createdAt: mockProduct.category.createdAt.toISOString(),
+          updatedAt: mockProduct.category.updatedAt.toISOString(),
+          deletedAt: mockProduct.category.deletedAt?.toISOString() ?? null,
+        },
       };
-      mockProductService.updateProduct.mockResolvedValue(updatedProduct);
+      mockProductService.updateProductById.mockResolvedValue(updatedProduct);
 
       await productController.update(
         mockRequest as Request,
         mockResponse as Response
       );
 
-      expect(mockProductService.updateProduct).toHaveBeenCalledWith(
+      expect(mockProductService.updateProductById).toHaveBeenCalledWith(
         'test-product-id',
         {
           name: 'Updated Product',
@@ -363,7 +498,11 @@ describe('ProductController', () => {
         }
       );
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.OK);
-      expect(jsonMock).toHaveBeenCalledWith(updatedProduct);
+      expect(jsonMock).toHaveBeenCalledWith({
+        success: true,
+        message: expect.any(String),
+        data: updatedProduct,
+      });
     });
 
     it('should return 400 when ID is missing', async () => {
@@ -379,7 +518,9 @@ describe('ProductController', () => {
 
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
       expect(jsonMock).toHaveBeenCalledWith({
-        message: 'Product ID is required',
+        success: false,
+        message: expect.any(String),
+        error: 'Product ID is required',
       });
     });
 
@@ -399,32 +540,35 @@ describe('ProductController', () => {
 
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
       expect(jsonMock).toHaveBeenCalledWith({
+        success: false,
         message: expect.any(String),
+        error: expect.any(String),
       });
     });
   });
 
-  describe('softDelete', () => {
-    it('should soft delete product successfully', async () => {
+  describe('delete', () => {
+    it('should delete product successfully', async () => {
       mockRequest = {
         params: { id: 'test-product-id' },
       };
 
-      mockProductService.softDeleteProduct.mockResolvedValue({
+      mockProductService.softDeleteProductById.mockResolvedValue({
         message: 'Product deleted successfully',
       });
 
-      await productController.softDelete(
+      await productController.delete(
         mockRequest as Request,
         mockResponse as Response
       );
 
-      expect(mockProductService.softDeleteProduct).toHaveBeenCalledWith(
+      expect(mockProductService.softDeleteProductById).toHaveBeenCalledWith(
         'test-product-id'
       );
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.OK);
       expect(jsonMock).toHaveBeenCalledWith({
-        message: 'Product deleted successfully',
+        success: true,
+        message: expect.any(String),
       });
     });
 
@@ -433,14 +577,16 @@ describe('ProductController', () => {
         params: {},
       };
 
-      await productController.softDelete(
+      await productController.delete(
         mockRequest as Request,
         mockResponse as Response
       );
 
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
       expect(jsonMock).toHaveBeenCalledWith({
-        message: 'Product ID is required',
+        success: false,
+        message: expect.any(String),
+        error: 'Product ID is required',
       });
     });
 
@@ -449,75 +595,20 @@ describe('ProductController', () => {
         params: { id: 'non-existent-id' },
       };
 
-      mockProductService.softDeleteProduct.mockRejectedValue(
+      mockProductService.softDeleteProductById.mockRejectedValue(
         new Error('Product not found')
       );
 
-      await productController.softDelete(
+      await productController.delete(
         mockRequest as Request,
         mockResponse as Response
       );
 
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.NOT_FOUND);
       expect(jsonMock).toHaveBeenCalledWith({
-        message: 'Product not found',
-      });
-    });
-  });
-
-  describe('restore', () => {
-    it('should restore product successfully', async () => {
-      mockRequest = {
-        params: { id: 'test-product-id' },
-      };
-
-      mockProductService.restoreProduct.mockResolvedValue(mockProduct);
-
-      await productController.restore(
-        mockRequest as Request,
-        mockResponse as Response
-      );
-
-      expect(mockProductService.restoreProduct).toHaveBeenCalledWith(
-        'test-product-id'
-      );
-      expect(statusMock).toHaveBeenCalledWith(StatusCodes.OK);
-      expect(jsonMock).toHaveBeenCalledWith(mockProduct);
-    });
-
-    it('should return 400 when ID is missing', async () => {
-      mockRequest = {
-        params: {},
-      };
-
-      await productController.restore(
-        mockRequest as Request,
-        mockResponse as Response
-      );
-
-      expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
-      expect(jsonMock).toHaveBeenCalledWith({
-        message: 'Product ID is required',
-      });
-    });
-
-    it('should handle service errors', async () => {
-      mockRequest = {
-        params: { id: 'test-product-id' },
-      };
-
-      mockProductService.restoreProduct.mockRejectedValue(
-        new Error('Product is not deleted')
-      );
-
-      await productController.restore(
-        mockRequest as Request,
-        mockResponse as Response
-      );
-
-      expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
-      expect(jsonMock).toHaveBeenCalledWith({
-        message: 'Product is not deleted',
+        success: false,
+        message: expect.any(String),
+        error: 'Product not found',
       });
     });
   });

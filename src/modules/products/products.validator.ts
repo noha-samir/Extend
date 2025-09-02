@@ -1,33 +1,32 @@
 import * as Joi from 'joi';
 
-// Admin validation schemas
 export const createProductSchema = Joi.object({
   name: Joi.string().min(1).max(255).required(),
-  description: Joi.string().min(1).required(),
-  price: Joi.number().positive().required(),
+  description: Joi.string().min(1).max(1000).required(),
+  price: Joi.number().positive().precision(2).required(),
   stock: Joi.number().integer().min(0).default(0),
+  categoryId: Joi.string().uuid().optional(),
   imageUrl: Joi.string().uri().optional(),
-  category: Joi.string().min(1).max(100).optional(),
   isActive: Joi.boolean().default(true),
-});
+}).strict();
 
 export const updateProductSchema = Joi.object({
   name: Joi.string().min(1).max(255).optional(),
-  description: Joi.string().min(1).optional(),
-  price: Joi.number().positive().optional(),
+  description: Joi.string().min(1).max(1000).optional(),
+  price: Joi.number().positive().precision(2).optional(),
   stock: Joi.number().integer().min(0).optional(),
+  categoryId: Joi.string().uuid().optional(),
   imageUrl: Joi.string().uri().optional(),
-  category: Joi.string().min(1).max(100).optional(),
   isActive: Joi.boolean().optional(),
-});
+}).strict();
 
 export type CreateProductInput = {
   name: string;
   description: string;
   price: number;
   stock?: number;
+  categoryId?: string;
   imageUrl?: string;
-  category?: string;
   isActive?: boolean;
 };
 
@@ -36,7 +35,7 @@ export type UpdateProductInput = {
   description?: string;
   price?: number;
   stock?: number;
+  categoryId?: string;
   imageUrl?: string;
-  category?: string;
   isActive?: boolean;
 };

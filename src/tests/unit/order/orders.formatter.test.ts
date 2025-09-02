@@ -13,10 +13,10 @@ describe('Order Formatter', () => {
 
   const mockOrder = {
     id: 'test-order-id',
-    number: 'ORD-1234567890-abc123',
+    orderNumber: 'ORD-1234567890-abc123',
     userId: 'test-user-id',
     status: 'draft',
-    total: 99.99,
+    totalAmount: 99.99,
     currency: 'USD',
     createdAt: new Date('2023-01-01'),
     updatedAt: new Date('2023-01-01'),
@@ -30,38 +30,37 @@ describe('Order Formatter', () => {
 
       expect(formatted).toEqual({
         id: 'test-order-id',
-        number: 'ORD-1234567890-abc123',
+        orderNumber: 'ORD-1234567890-abc123',
         userId: 'test-user-id',
         status: 'draft',
-        total: 99.99,
+        totalAmount: 99.99,
         currency: 'USD',
         createdAt: new Date('2023-01-01'),
         updatedAt: new Date('2023-01-01'),
-        deletedAt: null,
         user: mockUser,
       });
     });
 
-    it('should handle null deletedAt', () => {
-      const orderWithNullDeletedAt = {
+    it('should handle null notes', () => {
+      const orderWithNullNotes = {
         ...mockOrder,
-        deletedAt: null,
+        notes: null,
       };
 
-      const formatted = formatOrder(orderWithNullDeletedAt);
+      const formatted = formatOrder(orderWithNullNotes);
 
-      expect(formatted.deletedAt).toBe(null);
+      expect(formatted.notes).toBe(null);
     });
 
-    it('should handle undefined deletedAt', () => {
-      const orderWithUndefinedDeletedAt = {
+    it('should handle undefined notes', () => {
+      const orderWithUndefinedNotes = {
         ...mockOrder,
-        deletedAt: undefined,
+        notes: undefined,
       };
 
-      const formatted = formatOrder(orderWithUndefinedDeletedAt);
+      const formatted = formatOrder(orderWithUndefinedNotes);
 
-      expect(formatted.deletedAt).toBe(null);
+      expect(formatted.notes).toBeUndefined();
     });
 
     it('should handle order with different status', () => {
@@ -83,7 +82,7 @@ describe('Order Formatter', () => {
         {
           ...mockOrder,
           id: 'test-order-id-2',
-          number: 'ORD-1234567890-def456',
+          orderNumber: 'ORD-1234567890-def456',
         },
       ];
 
@@ -91,11 +90,17 @@ describe('Order Formatter', () => {
 
       expect(formatted).toHaveLength(2);
       expect(formatted[0]).toHaveProperty('id', 'test-order-id');
-      expect(formatted[0]).toHaveProperty('number', 'ORD-1234567890-abc123');
+      expect(formatted[0]).toHaveProperty(
+        'orderNumber',
+        'ORD-1234567890-abc123'
+      );
       expect(formatted[0]).toHaveProperty('userId', 'test-user-id');
       expect(formatted[0]).toHaveProperty('user', mockUser);
       expect(formatted[1]).toHaveProperty('id', 'test-order-id-2');
-      expect(formatted[1]).toHaveProperty('number', 'ORD-1234567890-def456');
+      expect(formatted[1]).toHaveProperty(
+        'orderNumber',
+        'ORD-1234567890-def456'
+      );
       expect(formatted[1]).toHaveProperty('userId', 'test-user-id');
       expect(formatted[1]).toHaveProperty('user', mockUser);
     });
@@ -112,14 +117,13 @@ describe('Order Formatter', () => {
       expect(formatted).toHaveLength(1);
       expect(formatted[0]).toEqual({
         id: 'test-order-id',
-        number: 'ORD-1234567890-abc123',
+        orderNumber: 'ORD-1234567890-abc123',
         userId: 'test-user-id',
         status: 'draft',
-        total: 99.99,
+        totalAmount: 99.99,
         currency: 'USD',
         createdAt: new Date('2023-01-01'),
         updatedAt: new Date('2023-01-01'),
-        deletedAt: null,
         user: mockUser,
       });
     });
@@ -130,9 +134,9 @@ describe('Order Formatter', () => {
         {
           ...mockOrder,
           id: 'test-order-id-2',
-          number: 'ORD-1234567890-def456',
+          orderNumber: 'ORD-1234567890-def456',
           status: 'paid',
-          total: 199.99,
+          totalAmount: 199.99,
           currency: 'EUR',
         },
       ];
@@ -140,10 +144,10 @@ describe('Order Formatter', () => {
       const formatted = formatOrderList(orders);
 
       expect(formatted[0]?.status).toBe('draft');
-      expect(formatted[0]?.total).toBe(99.99);
+      expect(formatted[0]?.totalAmount).toBe(99.99);
       expect(formatted[0]?.currency).toBe('USD');
       expect(formatted[1]?.status).toBe('paid');
-      expect(formatted[1]?.total).toBe(199.99);
+      expect(formatted[1]?.totalAmount).toBe(199.99);
       expect(formatted[1]?.currency).toBe('EUR');
     });
   });

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { paginationMiddleware } from '../../middleware/pagination';
+import { enhancedPaginationMiddleware } from '../../middleware/enhanced-pagination';
 import { auth } from '../../middleware/auth';
 import { requireRole } from '../../middleware/rbac';
 import userController from './users.controller';
@@ -12,7 +12,7 @@ const r = Router();
  *   post:
  *     summary: Create a new user
  *     description: Create a new user in the system. This endpoint requires admin authentication.
- *     tags: [Users (Admin)]
+ *     tags: [Users - Admin]
  *     security:
  *       - bearerAuth: []
  *     requestBody:
@@ -68,7 +68,7 @@ r.post('/admin/users', auth(true), requireRole('admin'), userController.create);
  *   get:
  *     summary: Get all users
  *     description: Retrieve a paginated list of all users in the system. This endpoint requires admin authentication.
- *     tags: [Users (Admin)]
+ *     tags: [Users - Admin]
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -137,7 +137,7 @@ r.get(
   '/admin/users',
   auth(true),
   requireRole('admin'),
-  paginationMiddleware,
+  enhancedPaginationMiddleware,
   userController.list
 );
 
@@ -147,7 +147,7 @@ r.get(
  *   get:
  *     summary: Get user by ID
  *     description: Retrieve a specific user by ID. This endpoint requires admin authentication.
- *     tags: [Users (Admin)]
+ *     tags: [Users - Admin]
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -198,7 +198,7 @@ r.get('/admin/users/:id', auth(true), requireRole('admin'), userController.get);
  *   patch:
  *     summary: Update a user
  *     description: Update an existing user by ID. This endpoint requires admin authentication.
- *     tags: [Users (Admin)]
+ *     tags: [Users - Admin]
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -271,7 +271,7 @@ r.patch(
  *   delete:
  *     summary: Soft delete a user
  *     description: Soft delete a user by ID. The user is marked as deleted but not permanently removed from the database. This endpoint requires admin authentication.
- *     tags: [Users (Admin)]
+ *     tags: [Users - Admin]
  *     security:
  *       - bearerAuth: []
  *     parameters:
@@ -328,7 +328,7 @@ r.delete(
  *   post:
  *     summary: Restore a soft deleted user
  *     description: Restore a soft deleted user by ID. This endpoint requires admin authentication.
- *     tags: [Users (Admin)]
+ *     tags: [Users - Admin]
  *     security:
  *       - bearerAuth: []
  *     parameters:

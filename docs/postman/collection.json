@@ -1,0 +1,990 @@
+{
+  "info": {
+    "name": "E-commerce API Collection",
+    "description": "Comprehensive e-commerce API collection with clear separation between Admin APIs and Client APIs",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "2.0.0"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{authToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "authToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "orderId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "productId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "categoryId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "🔐 Admin APIs - Restricted Access",
+      "description": "All endpoints restricted to admin users only. These APIs provide full system management capabilities including user management, product administration, order oversight, and category management.",
+      "item": [
+        {
+          "name": "👥 User Management",
+          "description": "Complete user administration including CRUD operations, role management, and user lifecycle control",
+          "item": [
+            {
+              "name": "Create New User",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"john.doe@example.com\",\n  \"password\": \"password123\",\n  \"firstName\": \"John\",\n  \"lastName\": \"Doe\",\n  \"role\": \"client\",\n  \"isActive\": true\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/users",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "admin", "users"]
+                },
+                "description": "Create a new user in the system (Admin only)"
+              }
+            },
+            {
+              "name": "Get All Users",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/users?page=1&limit=10",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "admin", "users"],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    },
+                    {
+                      "key": "role",
+                      "value": "client",
+                      "description": "Filter by role (optional)"
+                    },
+                    {
+                      "key": "isActive",
+                      "value": "true",
+                      "description": "Filter by active status (optional)"
+                    },
+                    {
+                      "key": "search",
+                      "value": "john",
+                      "description": "Search by email, firstName, or lastName (optional)"
+                    }
+                  ]
+                },
+                "description": "Get paginated list of all users with optional filters"
+              }
+            },
+            {
+              "name": "Get User by ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/users/{{userId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "admin", "users", "{{userId}}"]
+                },
+                "description": "Get user details by ID (Admin only)"
+              }
+            },
+            {
+              "name": "Update User",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"firstName\": \"Updated John\",\n  \"lastName\": \"Updated Doe\",\n  \"email\": \"updated@example.com\",\n  \"isActive\": true\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/users/{{userId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "admin", "users", "{{userId}}"]
+                },
+                "description": "Update user information (Admin only)"
+              }
+            },
+            {
+              "name": "Soft Delete User",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/users/{{userId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "admin", "users", "{{userId}}"]
+                },
+                "description": "Soft delete a user (sets deletedAt)"
+              }
+            },
+            {
+              "name": "Restore Deleted User",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/users/{{userId}}/restore",
+                  "host": ["{{baseUrl}}"],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "users",
+                    "{{userId}}",
+                    "restore"
+                  ]
+                },
+                "description": "Restore a soft-deleted user"
+              }
+            }
+          ]
+        },
+        {
+          "name": "📦 Product Management",
+          "description": "Complete product administration including creation, updates, deletion, and inventory management",
+          "item": [
+            {
+              "name": "Create New Product",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"iPhone 15 Pro Max\",\n  \"description\": \"Latest iPhone with advanced camera system\",\n  \"price\": 1199.99,\n  \"stock\": 100,\n  \"imageUrl\": \"https://example.com/iphone15promax.jpg\",\n  \"category\": \"Electronics\",\n  \"isActive\": true\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/products",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "products"]
+                },
+                "description": "Create a new product in the system"
+              }
+            },
+            {
+              "name": "Update Product",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Updated iPhone 15 Pro Max\",\n  \"price\": 1299.99,\n  \"stock\": 150\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/products/{{productId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "products", "{{productId}}"]
+                },
+                "description": "Update product information"
+              }
+            },
+            {
+              "name": "Delete Product",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/products/{{productId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "products", "{{productId}}"]
+                },
+                "description": "Soft delete a product (sets deletedAt)"
+              }
+            },
+            {
+              "name": "Get All Products (Including Inactive)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/products?page=1&limit=10",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "admin", "products"],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    },
+                    {
+                      "key": "isActive",
+                      "value": "true",
+                      "description": "Filter by active status (optional)"
+                    }
+                  ]
+                },
+                "description": "Get all products including inactive ones (Admin only)"
+              }
+            }
+          ]
+        },
+        {
+          "name": "📋 Order Management",
+          "description": "Complete order oversight including creation, monitoring, updates, and lifecycle management",
+          "item": [
+            {
+              "name": "Create Order (Admin)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"orderNumber\": \"ORD-2024-001\",\n  \"totalAmount\": 299.99,\n  \"currency\": \"USD\",\n  \"status\": \"pending\",\n  \"shippingAddress\": \"123 Main St, New York, NY 10001\",\n  \"billingAddress\": \"123 Main St, New York, NY 10001\",\n  \"notes\": \"Admin created order\",\n  \"orderItems\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 2,\n      \"unitPrice\": 149.99\n    }\n  ]\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/orders",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "admin", "orders"]
+                },
+                "description": "Create a new order on behalf of any user"
+              }
+            },
+            {
+              "name": "Get All Orders (Admin)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/orders?page=1&limit=10",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "admin", "orders"],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    },
+                    {
+                      "key": "status",
+                      "value": "confirmed",
+                      "description": "Filter by status (optional)"
+                    },
+                    {
+                      "key": "userId",
+                      "value": "{{userId}}",
+                      "description": "Filter by user ID (optional)"
+                    }
+                  ]
+                },
+                "description": "Get all orders in the system"
+              }
+            },
+            {
+              "name": "Get Order by ID (Admin)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/orders/{{orderId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "admin", "orders", "{{orderId}}"]
+                },
+                "description": "Get any order by ID (Admin can access all orders)"
+              }
+            },
+            {
+              "name": "Update Order (Admin)",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"processing\",\n  \"totalAmount\": 399.99,\n  \"userId\": \"{{userId}}\",\n  \"shippingAddress\": \"456 Oak Ave, Los Angeles, CA 90210\",\n  \"notes\": \"Updated by admin\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/orders/{{orderId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "admin", "orders", "{{orderId}}"]
+                },
+                "description": "Update any order in the system"
+              }
+            },
+            {
+              "name": "Delete Order (Admin)",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/orders/{{orderId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "admin", "orders", "{{orderId}}"]
+                },
+                "description": "Soft delete an order (sets deletedAt)"
+              }
+            },
+            {
+              "name": "Restore Deleted Order (Admin)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/orders/{{orderId}}/restore",
+                  "host": ["{{baseUrl}}"],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "orders",
+                    "{{orderId}}",
+                    "restore"
+                  ]
+                },
+                "description": "Restore a soft-deleted order"
+              }
+            }
+          ]
+        },
+        {
+          "name": "🏷️ Category Management",
+          "description": "Complete category administration including creation, updates, deletion, and organization",
+          "item": [
+            {
+              "name": "Get All Categories (Admin)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/categories?page=1&limit=10",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "admin", "categories"],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    },
+                    {
+                      "key": "sortBy",
+                      "value": "createdAt",
+                      "description": "Sort by field (optional)"
+                    },
+                    {
+                      "key": "sortOrder",
+                      "value": "desc",
+                      "description": "Sort order (optional)"
+                    },
+                    {
+                      "key": "isActive",
+                      "value": "true",
+                      "description": "Filter by active status (optional)"
+                    }
+                  ]
+                },
+                "description": "Get all categories with enhanced pagination and filtering"
+              }
+            },
+            {
+              "name": "Create New Category",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Electronics\",\n  \"description\": \"Electronic devices and gadgets\",\n  \"slug\": \"electronics\",\n  \"icon\": \"device-mobile\",\n  \"isActive\": true,\n  \"sortOrder\": 1\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/categories",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "admin", "categories"]
+                },
+                "description": "Create a new category"
+              }
+            },
+            {
+              "name": "Get Category by ID",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/categories/{{categoryId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "admin", "categories", "{{categoryId}}"]
+                },
+                "description": "Get category details by ID"
+              }
+            },
+            {
+              "name": "Update Category",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Updated Electronics\",\n  \"description\": \"Updated electronic devices description\",\n  \"isActive\": true,\n  \"sortOrder\": 2\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/categories/{{categoryId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "admin", "categories", "{{categoryId}}"]
+                },
+                "description": "Update an existing category"
+              }
+            },
+            {
+              "name": "Delete Category",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/categories/{{categoryId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "admin", "categories", "{{categoryId}}"]
+                },
+                "description": "Soft delete a category (sets deletedAt)"
+              }
+            },
+            {
+              "name": "Restore Deleted Category",
+              "request": {
+                "method": "PATCH",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/categories/{{categoryId}}/restore",
+                  "host": ["{{baseUrl}}"],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "categories",
+                    "{{categoryId}}",
+                    "restore"
+                  ]
+                },
+                "description": "Restore a soft-deleted category"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "🛍️ Client APIs - Public Access",
+      "description": "All endpoints available to authenticated clients and optionally admins. These APIs provide customer-facing functionality including shopping, order management, and profile management.",
+      "item": [
+        {
+          "name": "🔑 Authentication & Profile",
+          "description": "User authentication, registration, and profile management for clients",
+          "item": [
+            {
+              "name": "Login User",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"admin@ecommerce.com\",\n  \"password\": \"password123\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/login",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "login"]
+                },
+                "description": "Login with user credentials to get JWT token"
+              }
+            },
+            {
+              "name": "Register User",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"newuser@example.com\",\n  \"password\": \"password123\",\n  \"firstName\": \"New\",\n  \"lastName\": \"User\",\n  \"role\": \"client\",\n  \"isActive\": true\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/register",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "register"]
+                },
+                "description": "Register a new user account (defaults to client role)"
+              }
+            },
+            {
+              "name": "Get User Profile",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/profile",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "profile"]
+                },
+                "description": "Get the authenticated user's profile information"
+              }
+            },
+            {
+              "name": "Update User Profile",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"firstName\": \"Updated First Name\",\n  \"lastName\": \"Updated Last Name\",\n  \"email\": \"updated@example.com\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/profile",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "profile"]
+                },
+                "description": "Update the authenticated user's profile information"
+              }
+            }
+          ]
+        },
+        {
+          "name": "🛒 Product Catalog",
+          "description": "Product browsing and search functionality for customers",
+          "item": [
+            {
+              "name": "Get All Products",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/products?page=1&limit=10",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "products"],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    },
+                    {
+                      "key": "category",
+                      "value": "Electronics",
+                      "description": "Filter by category (optional)"
+                    },
+                    {
+                      "key": "minPrice",
+                      "value": "100",
+                      "description": "Minimum price filter (optional)"
+                    },
+                    {
+                      "key": "maxPrice",
+                      "value": "1000",
+                      "description": "Maximum price filter (optional)"
+                    },
+                    {
+                      "key": "inStock",
+                      "value": "true",
+                      "description": "Filter by stock availability (optional)"
+                    }
+                  ]
+                },
+                "description": "Get paginated list of all active products with optional filters"
+              }
+            },
+            {
+              "name": "Get Product by ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/products/{{productId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "products", "{{productId}}"]
+                },
+                "description": "Get product details by ID"
+              }
+            }
+          ]
+        },
+        {
+          "name": "📝 Order Management",
+          "description": "Customer order creation, viewing, and management",
+          "item": [
+            {
+              "name": "Create New Order (Client)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"totalAmount\": 299.99,\n  \"currency\": \"USD\",\n  \"shippingAddress\": \"123 Main St, New York, NY 10001\",\n  \"billingAddress\": \"123 Main St, New York, NY 10001\",\n  \"notes\": \"Please deliver during business hours\",\n  \"orderItems\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 2\n    }\n  ]\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/orders",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "orders"]
+                },
+                "description": "Create a new order for the authenticated client"
+              }
+            },
+            {
+              "name": "Get All Orders (Client)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/orders?page=1&limit=10",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "orders"],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    },
+                    {
+                      "key": "status",
+                      "value": "confirmed",
+                      "description": "Filter by status (optional)"
+                    }
+                  ]
+                },
+                "description": "Get paginated list of orders for the authenticated client"
+              }
+            },
+            {
+              "name": "Get Order by ID (Client)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/orders/{{orderId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "orders", "{{orderId}}"]
+                },
+                "description": "Get order details by ID (clients can only access their own orders)"
+              }
+            },
+            {
+              "name": "Update Order (Client)",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"totalAmount\": 399.99,\n  \"currency\": \"USD\",\n  \"shippingAddress\": \"456 Oak Ave, Los Angeles, CA 90210\",\n  \"notes\": \"Updated delivery instructions\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/orders/{{orderId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "orders", "{{orderId}}"]
+                },
+                "description": "Update an existing order (clients can only update their own orders)"
+              }
+            }
+          ]
+        },
+        {
+          "name": "🏷️ Category Browsing",
+          "description": "Category exploration and search for customers",
+          "item": [
+            {
+              "name": "Get Active Categories",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/categories/active",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "categories", "active"]
+                },
+                "description": "Get all active categories ordered by sort order and name"
+              }
+            },
+            {
+              "name": "Search Categories",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/categories/search?q=electronics&page=1&limit=10",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "categories", "search"],
+                  "query": [
+                    {
+                      "key": "q",
+                      "value": "electronics",
+                      "description": "Search query for name, description, or slug"
+                    },
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10"
+                    },
+                    {
+                      "key": "sortBy",
+                      "value": "name",
+                      "description": "Sort by field (optional)"
+                    },
+                    {
+                      "key": "sortOrder",
+                      "value": "asc",
+                      "description": "Sort order (optional)"
+                    }
+                  ]
+                },
+                "description": "Search categories with pagination, sorting, and filtering"
+              }
+            },
+            {
+              "name": "Get Category by Slug",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/categories/electronics",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "categories", "electronics"]
+                },
+                "description": "Get category details by slug"
+              }
+            }
+          ]
+        },
+        {
+          "name": "💚 System Health",
+          "description": "System status and health monitoring endpoints",
+          "item": [
+            {
+              "name": "Health Check",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/health",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["health"]
+                },
+                "description": "Check API health status"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

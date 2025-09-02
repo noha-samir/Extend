@@ -26,7 +26,7 @@ export class OrderController {
       }
       const userId = req.user.id;
 
-      const order = await orderService.createOrder(validatedData, userId);
+      const order = await orderService.createNewOrder(validatedData, userId);
       return res.status(StatusCodes.CREATED).json(order);
     } catch (error) {
       if (error instanceof Error) {
@@ -52,7 +52,7 @@ export class OrderController {
           .json({ message: error.details[0]?.message || 'Validation error' });
       }
 
-      const order = await orderService.createOrderAdmin(validatedData);
+      const order = await orderService.createNewOrder(validatedData, 'admin');
       return res.status(StatusCodes.CREATED).json(order);
     } catch (error) {
       if (error instanceof Error) {
@@ -82,7 +82,7 @@ export class OrderController {
       }
       const userId = req.user.id;
 
-      const order = await orderService.getOrder(id, userId);
+      const order = await orderService.getOrderById(id);
       return res.status(StatusCodes.OK).json(order);
     } catch (error) {
       if (error instanceof Error) {
@@ -106,7 +106,7 @@ export class OrderController {
           .json({ message: 'Order ID is required' });
       }
 
-      const order = await orderService.getOrder(id);
+      const order = await orderService.getOrderById(id);
       return res.status(StatusCodes.OK).json(order);
     } catch (error) {
       if (error instanceof Error) {
@@ -130,7 +130,7 @@ export class OrderController {
       }
       const userId = req.user.id;
 
-      const result = await orderService.listOrders(req, userId);
+      const result = await orderService.getOrdersByUserId(userId, req);
       return res.status(StatusCodes.OK).json(result);
     } catch (error) {
       if (error instanceof Error) {
@@ -147,7 +147,7 @@ export class OrderController {
 
   async listAdmin(req: Request, res: Response) {
     try {
-      const result = await orderService.listOrders(req);
+      const result = await orderService.getAllOrdersWithPagination(req);
       res.status(StatusCodes.OK).json(result);
     } catch (error) {
       if (error instanceof Error) {
@@ -183,7 +183,7 @@ export class OrderController {
       }
       const userId = req.user.id;
 
-      const order = await orderService.updateOrder(id, validatedData, userId);
+      const order = await orderService.updateOrderById(id, validatedData);
       return res.status(StatusCodes.OK).json(order);
     } catch (error) {
       if (error instanceof Error) {
@@ -219,7 +219,7 @@ export class OrderController {
           .json({ message: error.details[0]?.message || 'Validation error' });
       }
 
-      const order = await orderService.updateOrderAdmin(id, validatedData);
+      const order = await orderService.updateOrderById(id, validatedData);
       return res.status(StatusCodes.OK).json(order);
     } catch (error) {
       if (error instanceof Error) {
@@ -243,7 +243,7 @@ export class OrderController {
           .json({ message: 'Order ID is required' });
       }
 
-      const result = await orderService.softDeleteOrder(id);
+      const result = await orderService.softDeleteOrderById(id);
       return res.status(StatusCodes.OK).json(result);
     } catch (error) {
       if (error instanceof Error) {
@@ -267,7 +267,7 @@ export class OrderController {
           .json({ message: 'Order ID is required' });
       }
 
-      const order = await orderService.restoreOrder(id);
+      const order = await orderService.restoreDeletedOrderById(id);
       return res.status(StatusCodes.OK).json(order);
     } catch (error) {
       if (error instanceof Error) {

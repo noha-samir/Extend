@@ -1,6 +1,40 @@
 import * as Joi from 'joi';
 
-// Client validation schemas
+// Order validation schemas
+export const createOrderSchema = Joi.object({
+  currency: Joi.string().min(1).max(3).default('USD'),
+  shippingAddress: Joi.string().optional(),
+  billingAddress: Joi.string().optional(),
+  notes: Joi.string().optional(),
+});
+
+export const updateOrderSchema = Joi.object({
+  status: Joi.string()
+    .valid(
+      'draft',
+      'pending',
+      'confirmed',
+      'processing',
+      'shipped',
+      'delivered',
+      'cancelled'
+    )
+    .optional(),
+  shippingAddress: Joi.string().optional(),
+  billingAddress: Joi.string().optional(),
+  notes: Joi.string().optional(),
+});
+
+export const createOrderItemSchema = Joi.object({
+  productId: Joi.string().uuid().required(),
+  quantity: Joi.number().integer().min(1).required(),
+});
+
+export const updateOrderItemSchema = Joi.object({
+  quantity: Joi.number().integer().min(1).required(),
+});
+
+// Legacy schemas for backward compatibility
 export const createOrderClientSchema = Joi.object({
   total: Joi.number().positive().required(),
   currency: Joi.string().min(1).max(8).default('USD'),
@@ -11,7 +45,6 @@ export const updateOrderClientSchema = Joi.object({
   currency: Joi.string().min(1).max(8).optional(),
 });
 
-// Admin validation schemas
 export const createOrderAdminSchema = Joi.object({
   userId: Joi.string().uuid().required(),
   number: Joi.string().min(1).max(32).required(),
@@ -32,6 +65,38 @@ export const updateOrderAdminSchema = Joi.object({
     .optional(),
 });
 
+// New type definitions
+export type CreateOrderInput = {
+  currency?: string;
+  shippingAddress?: string;
+  billingAddress?: string;
+  notes?: string;
+};
+
+export type UpdateOrderInput = {
+  status?:
+    | 'draft'
+    | 'pending'
+    | 'confirmed'
+    | 'processing'
+    | 'shipped'
+    | 'delivered'
+    | 'cancelled';
+  shippingAddress?: string;
+  billingAddress?: string;
+  notes?: string;
+};
+
+export type CreateOrderItemInput = {
+  productId: string;
+  quantity: number;
+};
+
+export type UpdateOrderItemInput = {
+  quantity: number;
+};
+
+// Legacy types for backward compatibility
 export type CreateOrderClientInput = {
   total: number;
   currency?: string;

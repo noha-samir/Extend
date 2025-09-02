@@ -15,7 +15,7 @@ export class UserController {
           .json({ message: error.details[0]?.message || 'Validation error' });
       }
 
-      const user = await userService.createUser(validatedData);
+      const user = await userService.createNewUser(validatedData);
       return res.status(StatusCodes.CREATED).json(user);
     } catch (error) {
       if (error instanceof Error) {
@@ -39,7 +39,7 @@ export class UserController {
           .json({ message: 'User ID is required' });
       }
 
-      const user = await userService.getUser(id);
+      const user = await userService.getUserById(id);
       return res.status(StatusCodes.OK).json(user);
     } catch (error) {
       if (error instanceof Error) {
@@ -56,7 +56,7 @@ export class UserController {
 
   async list(req: Request, res: Response) {
     try {
-      const result = await userService.listUsers(req);
+      const result = await userService.getAllUsersWithPagination(req);
       res.status(StatusCodes.OK).json(result);
     } catch (error) {
       if (error instanceof Error) {
@@ -86,7 +86,7 @@ export class UserController {
           .json({ message: error.details[0]?.message || 'Validation error' });
       }
 
-      const user = await userService.updateUser(id, validatedData);
+      const user = await userService.updateUserById(id, validatedData);
       return res.status(StatusCodes.OK).json(user);
     } catch (error) {
       if (error instanceof Error) {
@@ -110,7 +110,7 @@ export class UserController {
           .json({ message: 'User ID is required' });
       }
 
-      const result = await userService.softDeleteUser(id);
+      const result = await userService.softDeleteUserById(id);
       return res.status(StatusCodes.OK).json(result);
     } catch (error) {
       if (error instanceof Error) {
@@ -134,7 +134,7 @@ export class UserController {
           .json({ message: 'User ID is required' });
       }
 
-      const user = await userService.restoreUser(id);
+      const user = await userService.restoreDeletedUserById(id);
       return res.status(StatusCodes.OK).json(user);
     } catch (error) {
       if (error instanceof Error) {

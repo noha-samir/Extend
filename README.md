@@ -1,233 +1,303 @@
 # E-commerce API
 
-A modern e-commerce API built with Node.js, TypeScript, Express, and Sequelize ORM.
+A comprehensive, production-ready e-commerce API built with Node.js, TypeScript, and Sequelize ORM. This API provides full CRUD operations for users, products, orders, and order items with proper business logic and data integrity.
 
-## Features
+## 🚀 Features
 
-- **TypeScript**: Full TypeScript support with strict type checking
-- **ESM Modules**: Modern ES modules throughout the codebase
-- **Sequelize ORM**: Database abstraction with PostgreSQL/MySQL support
-- **JWT Authentication**: Secure token-based authentication
-- **Role-Based Access Control**: Admin and client role separation
-- **Soft Delete**: Data preservation with soft delete functionality
-- **Pagination**: Smart pagination with sorting and filtering
-- **API Documentation**: Swagger/OpenAPI documentation
-- **Validation**: Request validation with Joi
-- **Testing**: Jest and Supertest for comprehensive testing
-- **Security**: Helmet, CORS, and other security middleware
+### Core Modules
 
-## Prerequisites
+- **Users Management** - Complete user lifecycle with role-based access control
+- **Products Catalog** - Product management with inventory tracking
+- **Orders Processing** - Order lifecycle management with status tracking
+- **Order Items** - Detailed order item management with stock validation
 
-- Node.js >= 18
-- PostgreSQL or MySQL database
-- Docker (optional, for local database)
+### Business Logic
 
-## Quick Start
+- **Inventory Management** - Automatic stock updates when orders are placed/modified
+- **Order Processing** - Complete order workflow from draft to delivery
+- **Price Calculations** - Automatic total calculations based on product prices and quantities
+- **Data Integrity** - Foreign key constraints and business rule validation
 
-### 1. Clone and Install
+### Technical Features
 
-```bash
-git clone <repository-url>
-cd ecommerce-api
-cp .env.example .env
-npm ci
-```
+- **TypeScript** - Full type safety and modern JavaScript features
+- **Sequelize ORM** - Robust database operations with migrations and seeders
+- **JWT Authentication** - Secure API access with role-based permissions
+- **Comprehensive Testing** - Unit and integration tests for all modules
+- **API Documentation** - Swagger/OpenAPI documentation
+- **Postman Collection** - Ready-to-use API testing collection
 
-### 2. Database Setup
-
-```bash
-# Start database (if using docker-compose)
-docker compose up -d db
-
-# Build TypeScript (needed for migrations)
-npm run build
-
-# Run migrations
-npm run db:migrate
-
-# Run seeders
-npm run db:seed
-```
-
-### 3. Run Application
-
-```bash
-# Development mode
-npm run dev
-
-# Production mode
-npm run start
-```
-
-## API Documentation
-
-- **Swagger UI**: http://localhost:3000/docs
-- **Health Check**: http://localhost:3000/health
-
-## Project Structure
+## 🏗️ Architecture
 
 ```
 src/
-├── app.ts                 # Express app configuration
-├── server.ts              # Server startup
-├── config/                # Configuration files
-├── database/              # Database layer
-│   ├── index.ts           # Sequelize initialization
-│   ├── models/            # Sequelize models
-│   ├── migrations/        # Database migrations
-│   └── seeders/           # Database seeders
-├── middleware/            # Express middleware
-│   ├── auth.ts            # JWT authentication
-│   ├── rbac.ts            # Role-based access control
-│   └── pagination.ts      # Pagination middleware
-├── modules/               # Feature modules
-│   ├── orders/            # Order management
-│   │   ├── orders.controller.ts
-│   │   ├── orders.service.ts
-│   │   ├── orders.routes.ts
-│   │   ├── orders.validator.ts
-│   │   └── orders.formatter.ts
-│   └── users/             # User management
-│       ├── users.controller.ts
-│       ├── users.service.ts
-│       ├── users.routes.ts
-│       ├── users.validator.ts
-│       └── users.formatter.ts
-├── utils/                 # Utility functions
-├── docs/                  # API documentation
-└── tests/                 # Test files
-    ├── unit/              # Unit tests
-    └── integration/       # Integration tests
+├── config/           # Configuration files
+├── database/         # Database models, migrations, seeders
+├── middleware/       # Authentication, pagination, RBAC
+├── modules/          # Business logic modules
+│   ├── users/        # User management
+│   ├── products/     # Product catalog
+│   ├── orders/       # Order processing
+│   └── orders/       # Order items management
+├── routes/           # API route definitions
+├── utils/            # Utility functions
+└── tests/            # Test suites
 ```
 
-## API Endpoints
+## 📊 Database Schema
 
-### Orders (Client)
+### Users Table
 
-- `POST /api/v1/orders` - Create order
-- `GET /api/v1/orders` - List orders (with pagination/filtering)
-- `GET /api/v1/orders/:id` - Get order details
-- `PATCH /api/v1/orders/:id` - Update order
+- User authentication and profile information
+- Role-based access control (admin/client)
+- Soft delete support
 
-### Orders (Admin)
+### Products Table
 
-- `POST /api/v1/admin/orders` - Create order on behalf of user
-- `GET /api/v1/admin/orders` - List all orders
-- `GET /api/v1/admin/orders/:id` - Get order details
-- `PATCH /api/v1/admin/orders/:id` - Update order
-- `DELETE /api/v1/admin/orders/:id` - Soft delete order
-- `POST /api/v1/admin/orders/:id/restore` - Restore deleted order
+- Product catalog with pricing and inventory
+- Category classification
+- Stock level tracking
 
-### Users (Admin Only)
+### Orders Table
 
-- `POST /api/v1/admin/users` - Create user
-- `GET /api/v1/admin/users` - List users
-- `GET /api/v1/admin/users/:id` - Get user details
-- `PATCH /api/v1/admin/users/:id` - Update user
-- `DELETE /api/v1/admin/users/:id` - Soft delete user
-- `POST /api/v1/admin/users/:id/restore` - Restore deleted user
+- Order lifecycle management
+- Status tracking (draft → confirmed → processing → shipped → delivered)
+- Shipping and billing information
 
-## Query Parameters
+### Order Items Table
 
-### Pagination
+- Individual items within orders
+- Quantity and pricing information
+- Product reference with stock validation
 
-- `page` - Page number (default: 1)
-- `limit` - Items per page (default: 10, max: 100)
-- `sort` - Sort fields (e.g., "createdAt:desc,name:asc")
+## 🔧 Installation
 
-### Filtering
+1. **Clone the repository**
 
-- `q` - Text search
-- `status` - Filter by status (orders)
-- `role` - Filter by role (users)
-- `isActive` - Filter by active status
+   ```bash
+   git clone <repository-url>
+   cd ecommerce-api
+   ```
 
-### Examples
+2. **Install dependencies**
 
-```
-GET /api/v1/orders?page=2&limit=20&status=paid&sort=createdAt:desc,total:asc
-GET /api/v1/admin/users?role=client&q=john&page=1&limit=10
-```
+   ```bash
+   npm install
+   ```
 
-## Environment Variables
+3. **Environment setup**
 
-```env
-# Server
-PORT=3000
-NODE_ENV=development
+   ```bash
+   cp env.example .env
+   # Edit .env with your database credentials
+   ```
 
-# Database
-DB_HOST=localhost
-DB_PORT=3306
-DB_USER=root
-DB_PASSWORD=password
-DB_NAME=ecommerce_db
-DB_DIALECT=mysql
+4. **Database setup**
 
-# JWT
-JWT_SECRET=your-secret-key
+   ```bash
+   # Run migrations
+   npm run migrate
 
-# Swagger
-SWAGGER_SERVER=http://localhost:3000
-```
+   # Seed demo data
+   npm run seed
+   ```
 
-## Scripts
+5. **Start the application**
+
+   ```bash
+   # Development
+   npm run dev
+
+   # Production
+   npm start
+   ```
+
+## 📚 API Endpoints
+
+### Authentication
+
+- `POST /auth/login` - User login
+- `POST /auth/register` - User registration
+
+### Users
+
+- `POST /users` - Create new user
+- `GET /users/:id` - Get user by ID
+- `GET /users/email/:email` - Get user by email
+- `GET /users` - Get all users with pagination
+- `PUT /users/:id` - Update user
+- `PATCH /users/:id/role` - Change user role
+- `PATCH /users/:id/activate` - Activate user
+- `PATCH /users/:id/deactivate` - Deactivate user
+- `DELETE /users/:id` - Soft delete user
+- `PATCH /users/:id/restore` - Restore deleted user
+
+### Products
+
+- `POST /products` - Create new product
+- `GET /products/:id` - Get product by ID
+- `GET /products/name/:name` - Get product by name
+- `GET /products` - Get all products with pagination
+- `GET /products/category/:category` - Get products by category
+- `GET /products/search/:keyword` - Search products
+- `PUT /products/:id` - Update product
+- `PATCH /products/:id/stock` - Update product stock
+- `PATCH /products/:id/price` - Update product price
+- `PATCH /products/:id/activate` - Activate product
+- `PATCH /products/:id/deactivate` - Deactivate product
+- `GET /products/low-stock` - Get low stock products
+- `DELETE /products/:id` - Soft delete product
+- `PATCH /products/:id/restore` - Restore deleted product
+
+### Orders
+
+- `POST /orders` - Create new order
+- `GET /orders/:id` - Get order by ID
+- `GET /orders/number/:orderNumber` - Get order by number
+- `GET /orders` - Get all orders with pagination
+- `GET /orders/user/:userId` - Get orders by user
+- `GET /orders/status/:status` - Get orders by status
+- `PUT /orders/:id` - Update order
+- `PATCH /orders/:id/status` - Update order status
+- `POST /orders/:id/items` - Add item to order
+- `PATCH /orders/:id/items/:itemId/quantity` - Update item quantity
+- `DELETE /orders/:id/items/:itemId` - Remove item from order
+- `PATCH /orders/:id/confirm` - Confirm order
+- `PATCH /orders/:id/cancel` - Cancel order
+- `DELETE /orders/:id` - Soft delete order
+- `PATCH /orders/:id/restore` - Restore deleted order
+
+### Order Items
+
+- `POST /order-items/order/:orderId` - Create new order item
+- `GET /order-items/:id` - Get order item by ID
+- `GET /order-items` - Get all order items with pagination
+- `GET /order-items/order/:orderId` - Get items by order
+- `GET /order-items/product/:productId` - Get items by product
+- `PUT /order-items/:id` - Update order item
+- `PATCH /order-items/:id/quantity` - Update item quantity
+- `DELETE /order-items/:id` - Remove order item
+- `GET /order-items/order/:orderId/summary` - Get order summary
+- `DELETE /order-items/:id/soft` - Soft delete order item
+- `PATCH /order-items/:id/restore` - Restore deleted order item
+
+## 🧪 Testing
+
+### Run Tests
 
 ```bash
-# Development
-npm run dev              # Start development server
-npm run build            # Build TypeScript
-npm run start            # Start production server
+# All tests
+npm test
 
-# Database
-npm run db:migrate       # Run migrations
-npm run db:migrate:undo  # Undo last migration
-npm run db:seed          # Run seeders
-npm run db:reset         # Reset database
+# Unit tests only
+npm run test:unit
 
-# Testing
-npm run test             # Run tests
-npm run test:watch       # Run tests in watch mode
-npm run test:ci          # Run tests with coverage
+# Integration tests only
+npm run test:integration
 
-# Code Quality
-npm run lint             # Run ESLint
-npm run lint:fix         # Fix ESLint issues
-npm run format           # Format code with Prettier
+# Test coverage
+npm run test:coverage
 ```
 
-## Testing
+### Test Structure
+
+- **Unit Tests** - Individual service and utility function testing
+- **Integration Tests** - API endpoint and database interaction testing
+- **Test Coverage** - Comprehensive coverage reporting
+
+## 📖 API Documentation
+
+### Swagger UI
+
+Access the interactive API documentation at `/docs` when the server is running.
+
+### Postman Collection
+
+Import the provided Postman collection (`postman/ecommerce_collection.json`) for easy API testing.
+
+## 🔒 Security Features
+
+- **JWT Authentication** - Secure token-based authentication
+- **Role-Based Access Control** - Admin and client role permissions
+- **Input Validation** - Comprehensive request validation
+- **SQL Injection Protection** - Parameterized queries
+- **XSS Protection** - Input sanitization
+- **Rate Limiting** - API abuse prevention
+
+## 🚀 Deployment
+
+### Docker
 
 ```bash
-# Run all tests
-npm run test
+# Build image
+docker build -t ecommerce-api .
 
-# Run tests in watch mode
-npm run test:watch
-
-# Run tests with coverage
-npm run test:ci
+# Run container
+docker run -p 3000:3000 ecommerce-api
 ```
 
-## Security Features
+### Environment Variables
 
-- **Helmet**: Security headers
-- **CORS**: Cross-origin resource sharing
-- **JWT**: Token-based authentication
-- **RBAC**: Role-based access control
-- **Input Validation**: Joi schema validation
-- **Rate Limiting**: Request rate limiting
-- **SQL Injection Protection**: Sequelize ORM
+- `DATABASE_URL` - Database connection string
+- `JWT_SECRET` - JWT signing secret
+- `NODE_ENV` - Environment (development/production)
+- `PORT` - Server port (default: 3000)
 
-## Contributing
+## 📝 Business Logic
+
+### Order Processing Flow
+
+1. **Draft** - Order created, items can be added/removed
+2. **Confirmed** - Order confirmed, stock reserved
+3. **Processing** - Order being prepared
+4. **Shipped** - Order shipped to customer
+5. **Delivered** - Order completed
+6. **Cancelled** - Order cancelled, stock restored
+
+### Inventory Management
+
+- Stock automatically reduced when items added to orders
+- Stock restored when items removed or orders cancelled
+- Low stock alerts available
+- Stock validation prevents overselling
+
+### Price Calculations
+
+- Unit prices stored at time of order
+- Total prices calculated automatically
+- Order totals updated when items modified
+
+## 🤝 Contributing
 
 1. Fork the repository
 2. Create a feature branch
 3. Make your changes
-4. Add tests
-5. Run the test suite
+4. Add tests for new functionality
+5. Ensure all tests pass
 6. Submit a pull request
 
-## License
+## 📄 License
 
-MIT License - see LICENSE file for details.
+This project is licensed under the MIT License - see the LICENSE file for details.
+
+## 🆘 Support
+
+For support and questions:
+
+- Create an issue in the repository
+- Check the API documentation
+- Review the test examples
+- Consult the business logic documentation
+
+## 🔄 Changelog
+
+### Version 1.0.0
+
+- Complete user management system
+- Full product catalog with inventory
+- Comprehensive order processing
+- Order item management
+- Comprehensive testing suite
+- API documentation
+- Postman collection
+- Docker support

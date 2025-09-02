@@ -3,10 +3,11 @@ import cors from 'cors';
 import helmet from 'helmet';
 import compression from 'compression';
 import swaggerUi from 'swagger-ui-express';
-import { swaggerSpec } from './docs/swagger';
+import swaggerSpec from './docs/swagger';
 import orderRoutes from './modules/orders/orders.routes';
 import userRoutes from './modules/users/users.routes';
 import productRoutes from './modules/products/products.routes';
+import authRoutes from './modules/auth/auth.routes';
 
 const app = express();
 
@@ -41,7 +42,7 @@ app.use(
  *   get:
  *     summary: Health check endpoint
  *     description: Check if the API is running and healthy
- *     tags: [Health]
+ *     tags: [System]
  *     responses:
  *       200:
  *         description: API is healthy
@@ -66,6 +67,7 @@ app.get('/health', (req, res) => {
 app.use('/api/v1', orderRoutes);
 app.use('/api/v1', userRoutes);
 app.use('/api/v1', productRoutes);
+app.use('/api/v1', authRoutes);
 
 // 404 handler
 app.use('*', (req, res) => {

@@ -97,11 +97,11 @@ const mockProduct = {
   price: 99.99,
   stock: 50,
   imageUrl: 'https://example.com/image.jpg',
-  category: 'Electronics',
+  categoryId: '123e4567-e89b-12d3-a456-426614174000',
   isActive: true,
   createdAt: new Date('2023-01-01'),
   updatedAt: new Date('2023-01-01'),
-  deletedAt: null,
+  deletedAt: new Date('2023-01-01'),
   update: jest.fn(),
   destroy: jest.fn(),
   restore: jest.fn(),
@@ -118,7 +118,7 @@ describe('ProductService', () => {
     });
   });
 
-  describe('createProduct', () => {
+  describe('createNewProduct', () => {
     it('should create a product successfully with all fields', async () => {
       const productData: CreateProductInput = {
         name: 'Test Product',
@@ -126,11 +126,11 @@ describe('ProductService', () => {
         price: 99.99,
         stock: 50,
         imageUrl: 'https://example.com/image.jpg',
-        category: 'Electronics',
+        categoryId: '123e4567-e89b-12d3-a456-426614174000',
         isActive: true,
       };
 
-      const result = await productService.createProduct(productData);
+      const result = await productService.createNewProduct(productData);
 
       expect(Product.create).toHaveBeenCalledWith({
         name: 'Test Product',
@@ -138,7 +138,7 @@ describe('ProductService', () => {
         price: 99.99,
         stock: 50,
         imageUrl: 'https://example.com/image.jpg',
-        category: 'Electronics',
+        categoryId: '123e4567-e89b-12d3-a456-426614174000',
         isActive: true,
       });
       expect(result).toEqual({
@@ -148,11 +148,11 @@ describe('ProductService', () => {
         price: 99.99,
         stock: 50,
         imageUrl: 'https://example.com/image.jpg',
-        category: 'Electronics',
+        categoryId: '123e4567-e89b-12d3-a456-426614174000',
         isActive: true,
-        createdAt: new Date('2023-01-01'),
-        updatedAt: new Date('2023-01-01'),
-        deletedAt: null,
+        createdAt: '2023-01-01T00:00:00.000Z',
+        updatedAt: '2023-01-01T00:00:00.000Z',
+        deletedAt: '2023-01-01T00:00:00.000Z',
       });
     });
 
@@ -165,7 +165,7 @@ describe('ProductService', () => {
         isActive: true,
       };
 
-      const result = await productService.createProduct(productData);
+      const result = await productService.createNewProduct(productData);
 
       expect(Product.create).toHaveBeenCalledWith({
         name: 'Test Product',
@@ -181,18 +181,18 @@ describe('ProductService', () => {
         price: 99.99,
         stock: 50,
         imageUrl: 'https://example.com/image.jpg',
-        category: 'Electronics',
+        categoryId: '123e4567-e89b-12d3-a456-426614174000',
         isActive: true,
-        createdAt: new Date('2023-01-01'),
-        updatedAt: new Date('2023-01-01'),
-        deletedAt: null,
+        createdAt: '2023-01-01T00:00:00.000Z',
+        updatedAt: '2023-01-01T00:00:00.000Z',
+        deletedAt: '2023-01-01T00:00:00.000Z',
       });
     });
   });
 
-  describe('getProduct', () => {
+  describe('getProductById', () => {
     it('should return product when found', async () => {
-      const result = await productService.getProduct('test-product-id');
+      const result = await productService.getProductById('test-product-id');
 
       expect(Product.findByPk).toHaveBeenCalledWith('test-product-id');
       expect(result).toEqual({
@@ -202,11 +202,11 @@ describe('ProductService', () => {
         price: 99.99,
         stock: 50,
         imageUrl: 'https://example.com/image.jpg',
-        category: 'Electronics',
+        categoryId: '123e4567-e89b-12d3-a456-426614174000',
         isActive: true,
-        createdAt: new Date('2023-01-01'),
-        updatedAt: new Date('2023-01-01'),
-        deletedAt: null,
+        createdAt: '2023-01-01T00:00:00.000Z',
+        updatedAt: '2023-01-01T00:00:00.000Z',
+        deletedAt: '2023-01-01T00:00:00.000Z',
       });
     });
 
@@ -214,15 +214,15 @@ describe('ProductService', () => {
       (Product.findByPk as jest.Mock).mockResolvedValue(null);
 
       await expect(
-        productService.getProduct('non-existent-id')
+        productService.getProductById('non-existent-id')
       ).rejects.toThrow('Product not found');
     });
   });
 
-  describe('listProducts', () => {
+  describe('getAllProductsWithPagination', () => {
     it('should return paginated product list', async () => {
       const mockRequest = {
-        pagination: {
+        enhancedPagination: {
           page: 1,
           limit: 10,
           offset: 0,
@@ -230,7 +230,8 @@ describe('ProductService', () => {
         query: {},
       } as unknown as Request;
 
-      const result = await productService.listProducts(mockRequest);
+      const result =
+        await productService.getAllProductsWithPagination(mockRequest);
 
       expect(Product.findAndCountAll).toHaveBeenCalledWith({
         where: {},
@@ -247,11 +248,11 @@ describe('ProductService', () => {
             price: 99.99,
             stock: 50,
             imageUrl: 'https://example.com/image.jpg',
-            category: 'Electronics',
+            categoryId: '123e4567-e89b-12d3-a456-426614174000',
             isActive: true,
-            createdAt: new Date('2023-01-01'),
-            updatedAt: new Date('2023-01-01'),
-            deletedAt: null,
+            createdAt: '2023-01-01T00:00:00.000Z',
+            updatedAt: '2023-01-01T00:00:00.000Z',
+            deletedAt: '2023-01-01T00:00:00.000Z',
           },
         ],
         pagination: {
@@ -266,13 +267,13 @@ describe('ProductService', () => {
     it('should throw error when pagination not available', async () => {
       const mockRequest = {} as unknown as Request;
 
-      await expect(productService.listProducts(mockRequest)).rejects.toThrow(
-        'Pagination not available'
-      );
+      await expect(
+        productService.getAllProductsWithPagination(mockRequest)
+      ).rejects.toThrow('Enhanced pagination not available');
     });
   });
 
-  describe('updateProduct', () => {
+  describe('updateProductById', () => {
     it('should update product successfully', async () => {
       const updateData: UpdateProductInput = {
         name: 'Updated Product',
@@ -280,7 +281,7 @@ describe('ProductService', () => {
         stock: 25,
       };
 
-      const result = await productService.updateProduct(
+      const result = await productService.updateProductById(
         'test-product-id',
         updateData
       );
@@ -298,11 +299,11 @@ describe('ProductService', () => {
         price: 99.99,
         stock: 50,
         imageUrl: 'https://example.com/image.jpg',
-        category: 'Electronics',
+        categoryId: '123e4567-e89b-12d3-a456-426614174000',
         isActive: true,
-        createdAt: new Date('2023-01-01'),
-        updatedAt: new Date('2023-01-01'),
-        deletedAt: null,
+        createdAt: '2023-01-01T00:00:00.000Z',
+        updatedAt: '2023-01-01T00:00:00.000Z',
+        deletedAt: '2023-01-01T00:00:00.000Z',
       });
     });
 
@@ -311,7 +312,7 @@ describe('ProductService', () => {
         name: 'Updated Product',
       };
 
-      await productService.updateProduct('test-product-id', updateData);
+      await productService.updateProductById('test-product-id', updateData);
 
       expect(mockProduct.update).toHaveBeenCalledWith({
         name: 'Updated Product',
@@ -322,14 +323,15 @@ describe('ProductService', () => {
       (Product.findByPk as jest.Mock).mockResolvedValue(null);
 
       await expect(
-        productService.updateProduct('non-existent-id', { name: 'Updated' })
+        productService.updateProductById('non-existent-id', { name: 'Updated' })
       ).rejects.toThrow('Product not found');
     });
   });
 
-  describe('softDeleteProduct', () => {
+  describe('softDeleteProductById', () => {
     it('should soft delete product successfully', async () => {
-      const result = await productService.softDeleteProduct('test-product-id');
+      const result =
+        await productService.softDeleteProductById('test-product-id');
 
       expect(Product.findByPk).toHaveBeenCalledWith('test-product-id');
       expect(mockProduct.destroy).toHaveBeenCalled();
@@ -340,12 +342,12 @@ describe('ProductService', () => {
       (Product.findByPk as jest.Mock).mockResolvedValue(null);
 
       await expect(
-        productService.softDeleteProduct('non-existent-id')
+        productService.softDeleteProductById('non-existent-id')
       ).rejects.toThrow('Product not found');
     });
   });
 
-  describe('restoreProduct', () => {
+  describe('restoreDeletedProductById', () => {
     it('should restore product successfully', async () => {
       const deletedProduct = {
         ...mockProduct,
@@ -353,7 +355,13 @@ describe('ProductService', () => {
       };
       (Product.findByPk as jest.Mock).mockResolvedValue(deletedProduct);
 
-      const result = await productService.restoreProduct('test-product-id');
+      // Mock the restore method to update deletedAt
+      mockProduct.restore.mockImplementation(async () => {
+        (deletedProduct as any).deletedAt = null;
+      });
+
+      const result =
+        await productService.restoreDeletedProductById('test-product-id');
 
       expect(Product.findByPk).toHaveBeenCalledWith('test-product-id', {
         paranoid: false,
@@ -366,11 +374,11 @@ describe('ProductService', () => {
         price: 99.99,
         stock: 50,
         imageUrl: 'https://example.com/image.jpg',
-        category: 'Electronics',
+        categoryId: '123e4567-e89b-12d3-a456-426614174000',
         isActive: true,
-        createdAt: new Date('2023-01-01'),
-        updatedAt: new Date('2023-01-01'),
-        deletedAt: new Date('2023-01-01'),
+        createdAt: '2023-01-01T00:00:00.000Z',
+        updatedAt: '2023-01-01T00:00:00.000Z',
+        deletedAt: null,
       });
     });
 
@@ -378,13 +386,19 @@ describe('ProductService', () => {
       (Product.findByPk as jest.Mock).mockResolvedValue(null);
 
       await expect(
-        productService.restoreProduct('non-existent-id')
+        productService.restoreDeletedProductById('non-existent-id')
       ).rejects.toThrow('Product not found');
     });
 
     it('should throw error when product is not deleted', async () => {
+      const nonDeletedProduct = {
+        ...mockProduct,
+        deletedAt: null,
+      };
+      (Product.findByPk as jest.Mock).mockResolvedValue(nonDeletedProduct);
+
       await expect(
-        productService.restoreProduct('test-product-id')
+        productService.restoreDeletedProductById('test-product-id')
       ).rejects.toThrow('Product is not deleted');
     });
   });

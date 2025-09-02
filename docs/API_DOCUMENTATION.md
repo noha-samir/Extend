@@ -2,13 +2,19 @@
 
 ## Overview
 
-This is a complete eCommerce API built with Node.js, TypeScript, and Sequelize ORM. The API provides endpoints for managing products, orders, and users with role-based access control.
+This document provides comprehensive documentation for the E-commerce API, organized into two main categories:
+
+- **Admin APIs**: Endpoints restricted to admin users only
+- **Client APIs**: Endpoints available to clients (and optionally admins)
 
 ## Base URL
 
-```
-http://localhost:3000/api/v1
-```
+- **Development**: `http://localhost:3000`
+- **Production**: `https://api.ecommerce.com`
+
+## API Version
+
+All endpoints are prefixed with `/api/v1`
 
 ## Authentication
 
@@ -18,436 +24,110 @@ The API uses JWT (JSON Web Token) authentication. Include the token in the Autho
 Authorization: Bearer <your-jwt-token>
 ```
 
-## API Endpoints
+## API Organization
 
-### Products
+### 1. Admin APIs
 
-#### 1. Get All Products
+All endpoints in this section require admin authentication and authorization.
 
-- **URL**: `GET /products`
-- **Description**: Retrieve a paginated list of all active products
-- **Authentication**: Not required (public endpoint)
-- **Parameters**:
-  - `page` (query, optional): Page number (default: 1)
-  - `limit` (query, optional): Items per page (default: 10, max: 100)
-  - `category` (query, optional): Filter by category
-  - `minPrice` (query, optional): Minimum price filter
-  - `maxPrice` (query, optional): Maximum price filter
-  - `search` (query, optional): Search by name or description
-- **Returns**:
-  ```json
-  {
-    "success": true,
-    "data": [
-      {
-        "id": "uuid",
-        "name": "Product Name",
-        "description": "Product description",
-        "price": 99.99,
-        "stock": 50,
-        "category": "Electronics",
-        "imageUrl": "https://example.com/image.jpg",
-        "isActive": true,
-        "createdAt": "2024-01-01T12:00:00.000Z",
-        "updatedAt": "2024-01-01T12:00:00.000Z"
-      }
-    ],
-    "pagination": {
-      "page": 1,
-      "limit": 10,
-      "total": 100,
-      "totalPages": 10
-    }
-  }
-  ```
+#### Users Management
 
-#### 2. Get Product by ID
+- `POST /api/v1/admin/users` - Create new user
+- `GET /api/v1/admin/users` - Get all users with pagination and filters
+- `GET /api/v1/admin/users/:id` - Get user by ID
+- `PATCH /api/v1/admin/users/:id` - Update user
+- `DELETE /api/v1/admin/users/:id` - Soft delete user
+- `POST /api/v1/admin/users/:id/restore` - Restore deleted user
 
-- **URL**: `GET /products/{id}`
-- **Description**: Retrieve a specific product by its ID
-- **Authentication**: Not required (public endpoint)
-- **Parameters**:
-  - `id` (path, required): Product UUID
-- **Returns**:
-  ```json
-  {
-    "success": true,
-    "data": {
-      "id": "uuid",
-      "name": "Product Name",
-      "description": "Product description",
-      "price": 99.99,
-      "stock": 50,
-      "category": "Electronics",
-      "imageUrl": "https://example.com/image.jpg",
-      "isActive": true,
-      "createdAt": "2024-01-01T12:00:00.000Z",
-      "updatedAt": "2024-01-01T12:00:00.000Z"
-    }
-  }
-  ```
+#### Products Management
 
-#### 3. Create Product (Admin)
+- `POST /api/v1/products` - Create new product
+- `PUT /api/v1/products/:id` - Update product
+- `DELETE /api/v1/products/:id` - Soft delete product
+- `GET /api/v1/admin/products` - Get all products (including inactive)
 
-- **URL**: `POST /admin/products`
-- **Description**: Create a new product
-- **Authentication**: Required (Admin role)
-- **Request Body**:
-  ```json
-  {
-    "name": "Product Name",
-    "description": "Product description",
-    "price": 99.99,
-    "stock": 50,
-    "category": "Electronics",
-    "imageUrl": "https://example.com/image.jpg",
-    "isActive": true
-  }
-  ```
-- **Required Fields**: `name`, `description`, `price`
-- **Returns**:
-  ```json
-  {
-    "success": true,
-    "data": {
-      "id": "uuid",
-      "name": "Product Name",
-      "description": "Product description",
-      "price": 99.99,
-      "stock": 50,
-      "category": "Electronics",
-      "imageUrl": "https://example.com/image.jpg",
-      "isActive": true,
-      "createdAt": "2024-01-01T12:00:00.000Z",
-      "updatedAt": "2024-01-01T12:00:00.000Z"
-    }
-  }
-  ```
+#### Orders Management
 
-#### 4. Update Product (Admin)
+- `POST /api/v1/admin/orders` - Create order on behalf of any user
+- `GET /api/v1/admin/orders` - Get all orders with pagination and filters
+- `GET /api/v1/admin/orders/:id` - Get any order by ID
+- `PATCH /api/v1/admin/orders/:id` - Update any order
+- `DELETE /api/v1/admin/orders/:id` - Soft delete order
+- `POST /api/v1/admin/orders/:id/restore` - Restore deleted order
 
-- **URL**: `PATCH /admin/products/{id}`
-- **Description**: Update an existing product
-- **Authentication**: Required (Admin role)
-- **Parameters**:
-  - `id` (path, required): Product UUID
-- **Request Body**: Any combination of product fields
-- **Returns**: Updated product object
+#### Categories Management
 
-#### 5. Delete Product (Admin)
+- `GET /api/v1/admin/categories` - Get all categories with enhanced pagination
+- `POST /api/v1/admin/categories` - Create new category
+- `GET /api/v1/admin/categories/:id` - Get category by ID
+- `PUT /api/v1/admin/categories/:id` - Update category
+- `DELETE /api/v1/admin/categories/:id` - Soft delete category
+- `PATCH /api/v1/admin/categories/:id/restore` - Restore deleted category
 
-- **URL**: `DELETE /admin/products/{id}`
-- **Description**: Soft delete a product
-- **Authentication**: Required (Admin role)
-- **Parameters**:
-  - `id` (path, required): Product UUID
-- **Returns**:
-  ```json
-  {
-    "success": true,
-    "message": "Product deleted successfully"
-  }
-  ```
+### 2. Client APIs
 
-#### 6. Restore Product (Admin)
+All endpoints in this section are available to authenticated clients and admins.
 
-- **URL**: `POST /admin/products/{id}/restore`
-- **Description**: Restore a soft deleted product
-- **Authentication**: Required (Admin role)
-- **Parameters**:
-  - `id` (path, required): Product UUID
-- **Returns**: Restored product object
+#### Authentication
 
-### Orders (Client)
+- `POST /api/v1/auth/login` - User login
+- `POST /api/v1/auth/register` - User registration
+- `GET /api/v1/auth/profile` - Get user profile
+- `PATCH /api/v1/auth/profile` - Update user profile
 
-#### 1. Create Order
+#### Products Catalog
 
-- **URL**: `POST /orders`
-- **Description**: Create a new order for the authenticated client
-- **Authentication**: Required (Client role)
-- **Request Body**:
-  ```json
-  {
-    "total": 299.99,
-    "currency": "USD"
-  }
-  ```
-- **Required Fields**: `total`
-- **Returns**: Created order object
+- `GET /api/v1/products` - Get all active products with filters
+- `GET /api/v1/products/:id` - Get product details by ID
 
-#### 2. Get All Orders (Client)
+#### Orders (Client)
 
-- **URL**: `GET /orders`
-- **Description**: Retrieve orders for the authenticated client
-- **Authentication**: Required (Client role)
-- **Parameters**:
-  - `page` (query, optional): Page number
-  - `limit` (query, optional): Items per page
-  - `status` (query, optional): Filter by status
-- **Returns**: Paginated list of client's orders
+- `POST /api/v1/orders` - Create new order for authenticated client
+- `GET /api/v1/orders` - Get client's orders with pagination
+- `GET /api/v1/orders/:id` - Get client's order by ID
+- `PATCH /api/v1/orders/:id` - Update client's order
 
-#### 3. Get Order by ID (Client)
+#### Categories (Client)
 
-- **URL**: `GET /orders/{id}`
-- **Description**: Retrieve a specific order
-- **Authentication**: Required (Client role)
-- **Parameters**:
-  - `id` (path, required): Order UUID
-- **Returns**: Order object (only if it belongs to the authenticated client)
+- `GET /api/v1/categories/active` - Get all active categories
+- `GET /api/v1/categories/search` - Search categories with pagination
+- `GET /api/v1/categories/:slug` - Get category by slug
 
-#### 4. Update Order (Client)
+#### System
 
-- **URL**: `PATCH /orders/{id}`
-- **Description**: Update an existing order
-- **Authentication**: Required (Client role)
-- **Parameters**:
-  - `id` (path, required): Order UUID
-- **Request Body**: Any combination of order fields
-- **Returns**: Updated order object
+- `GET /health` - Health check endpoint
 
-### Orders (Admin)
+## Common Parameters
 
-#### 1. Create Order (Admin)
+### Pagination
 
-- **URL**: `POST /admin/orders`
-- **Description**: Create a new order on behalf of any user
-- **Authentication**: Required (Admin role)
-- **Request Body**:
-  ```json
-  {
-    "userId": "user-uuid",
-    "number": "ORD-2024-001",
-    "total": 299.99,
-    "currency": "USD",
-    "status": "pending"
-  }
-  ```
-- **Required Fields**: `userId`, `number`, `total`
-- **Returns**: Created order object
+- `page` (integer, default: 1) - Page number
+- `limit` (integer, default: 10, max: 100) - Items per page
 
-#### 2. Get All Orders (Admin)
+### Sorting
 
-- **URL**: `GET /admin/orders`
-- **Description**: Retrieve all orders in the system
-- **Authentication**: Required (Admin role)
-- **Parameters**:
-  - `page` (query, optional): Page number
-  - `limit` (query, optional): Items per page
-  - `status` (query, optional): Filter by status
-  - `userId` (query, optional): Filter by user ID
-- **Returns**: Paginated list of all orders
+- `sortBy` (string) - Field to sort by
+- `sortOrder` (string, enum: asc, desc, default: desc) - Sort order
 
-#### 3. Get Order by ID (Admin)
+### Filtering
 
-- **URL**: `GET /admin/orders/{id}`
-- **Description**: Retrieve any order by ID
-- **Authentication**: Required (Admin role)
-- **Parameters**:
-  - `id` (path, required): Order UUID
-- **Returns**: Order object
+- `search` (string) - Search query
+- `isActive` (boolean) - Filter by active status
+- `role` (string, enum: admin, client) - Filter by user role
+- `status` (string) - Filter by order status
+- `category` (string) - Filter by category
+- `minPrice` (number) - Minimum price filter
+- `maxPrice` (number) - Maximum price filter
 
-#### 4. Update Order (Admin)
+## Response Format
 
-- **URL**: `PATCH /admin/orders/{id}`
-- **Description**: Update any order
-- **Authentication**: Required (Admin role)
-- **Parameters**:
-  - `id` (path, required): Order UUID
-- **Request Body**: Any combination of order fields
-- **Returns**: Updated order object
-
-#### 5. Delete Order (Admin)
-
-- **URL**: `DELETE /admin/orders/{id}`
-- **Description**: Soft delete an order
-- **Authentication**: Required (Admin role)
-- **Parameters**:
-  - `id` (path, required): Order UUID
-- **Returns**: Success message
-
-#### 6. Restore Order (Admin)
-
-- **URL**: `POST /admin/orders/{id}/restore`
-- **Description**: Restore a soft deleted order
-- **Authentication**: Required (Admin role)
-- **Parameters**:
-  - `id` (path, required): Order UUID
-- **Returns**: Restored order object
-
-### Users (Admin)
-
-#### 1. Create User
-
-- **URL**: `POST /admin/users`
-- **Description**: Create a new user
-- **Authentication**: Required (Admin role)
-- **Request Body**:
-  ```json
-  {
-    "email": "user@example.com",
-    "password": "password123",
-    "firstName": "John",
-    "lastName": "Doe",
-    "role": "client",
-    "isActive": true
-  }
-  ```
-- **Required Fields**: `email`, `password`, `firstName`, `lastName`
-- **Returns**: Created user object (password excluded)
-
-#### 2. Get All Users
-
-- **URL**: `GET /admin/users`
-- **Description**: Retrieve all users in the system
-- **Authentication**: Required (Admin role)
-- **Parameters**:
-  - `page` (query, optional): Page number
-  - `limit` (query, optional): Items per page
-  - `role` (query, optional): Filter by role
-  - `isActive` (query, optional): Filter by active status
-  - `search` (query, optional): Search by email, firstName, or lastName
-- **Returns**: Paginated list of users (passwords excluded)
-
-#### 3. Get User by ID
-
-- **URL**: `GET /admin/users/{id}`
-- **Description**: Retrieve a specific user
-- **Authentication**: Required (Admin role)
-- **Parameters**:
-  - `id` (path, required): User UUID
-- **Returns**: User object (password excluded)
-
-#### 4. Update User
-
-- **URL**: `PATCH /admin/users/{id}`
-- **Description**: Update an existing user
-- **Authentication**: Required (Admin role)
-- **Parameters**:
-  - `id` (path, required): User UUID
-- **Request Body**: Any combination of user fields
-- **Returns**: Updated user object (password excluded)
-
-#### 5. Delete User
-
-- **URL**: `DELETE /admin/users/{id}`
-- **Description**: Soft delete a user
-- **Authentication**: Required (Admin role)
-- **Parameters**:
-  - `id` (path, required): User UUID
-- **Returns**: Success message
-
-#### 6. Restore User
-
-- **URL**: `POST /admin/users/{id}/restore`
-- **Description**: Restore a soft deleted user
-- **Authentication**: Required (Admin role)
-- **Parameters**:
-  - `id` (path, required): User UUID
-- **Returns**: Restored user object (password excluded)
-
-### Health Check
-
-#### 1. Health Check
-
-- **URL**: `GET /health`
-- **Description**: Check if the API is running and healthy
-- **Authentication**: Not required
-- **Returns**:
-  ```json
-  {
-    "status": "OK",
-    "timestamp": "2024-01-01T12:00:00.000Z"
-  }
-  ```
-
-## Data Models
-
-### User Model
-
-```typescript
-interface User {
-  id: string; // UUID
-  email: string; // Email address (unique)
-  password: string; // Hashed password
-  firstName: string; // First name
-  lastName: string; // Last name
-  role: 'admin' | 'client'; // User role
-  isActive: boolean; // Active status
-  createdAt: Date; // Creation timestamp
-  updatedAt: Date; // Last update timestamp
-  deletedAt?: Date; // Soft delete timestamp
-}
-```
-
-### Product Model
-
-```typescript
-interface Product {
-  id: string; // UUID
-  name: string; // Product name
-  description: string; // Product description
-  price: number; // Product price
-  stock: number; // Available stock
-  imageUrl?: string; // Product image URL
-  category?: string; // Product category
-  isActive: boolean; // Active status
-  createdAt: Date; // Creation timestamp
-  updatedAt: Date; // Last update timestamp
-  deletedAt?: Date; // Soft delete timestamp
-}
-```
-
-### Order Model
-
-```typescript
-interface Order {
-  id: string; // UUID
-  userId: string; // User ID (foreign key)
-  number: string; // Order number
-  status: 'draft' | 'pending' | 'paid' | 'cancelled'; // Order status
-  total: number; // Order total
-  currency: string; // Order currency
-  createdAt: Date; // Creation timestamp
-  updatedAt: Date; // Last update timestamp
-  deletedAt?: Date; // Soft delete timestamp
-}
-```
-
-## Error Responses
-
-All endpoints return consistent error responses:
+### Success Response
 
 ```json
 {
-  "message": "Error description",
-  "success": false
-}
-```
-
-### Common HTTP Status Codes
-
-- `200` - Success
-- `201` - Created
-- `400` - Bad Request (validation error)
-- `401` - Unauthorized (authentication required)
-- `403` - Forbidden (insufficient permissions)
-- `404` - Not Found
-- `410` - Gone (resource was deleted)
-- `413` - Payload Too Large
-- `429` - Too Many Requests (rate limiting)
-- `500` - Internal Server Error
-
-## Pagination
-
-List endpoints support pagination with the following parameters:
-
-- `page`: Page number (default: 1)
-- `limit`: Items per page (default: 10, max: 100)
-
-Response includes pagination metadata:
-
-```json
-{
+  "success": true,
+  "message": "Operation completed successfully",
+  "data": {},
   "pagination": {
     "page": 1,
     "limit": 10,
@@ -457,116 +137,107 @@ Response includes pagination metadata:
 }
 ```
 
-## Security Features
+### Error Response
 
-1. **JWT Authentication**: Secure token-based authentication
-2. **Role-Based Access Control**: Admin and client roles with different permissions
-3. **Input Validation**: Comprehensive request validation using Joi
-4. **SQL Injection Protection**: Parameterized queries with Sequelize
-5. **XSS Protection**: Input sanitization and security headers
-6. **Rate Limiting**: Protection against abuse
-7. **CORS**: Configurable cross-origin resource sharing
-8. **Helmet**: Security headers middleware
-9. **Soft Deletes**: Data preservation with soft delete functionality
-
-## Rate Limiting
-
-The API implements rate limiting to prevent abuse. Limits are applied per IP address and endpoint.
-
-## CORS Configuration
-
-CORS is configured to allow requests from localhost development servers:
-
-```javascript
+```json
 {
-  origin: [/^http:\/\/localhost:\d+$/],
-  credentials: true
+  "success": false,
+  "message": "Error message",
+  "error": "Detailed error information"
 }
 ```
 
-## Swagger Documentation
+## Status Codes
 
-Interactive API documentation is available at:
+- `200` - OK (Success)
+- `201` - Created
+- `400` - Bad Request (Validation error)
+- `401` - Unauthorized (Authentication required)
+- `403` - Forbidden (Insufficient permissions)
+- `404` - Not Found
+- `500` - Internal Server Error
 
+## Rate Limiting
+
+The API implements rate limiting to prevent abuse. Limits are applied per IP address and user account.
+
+## Error Handling
+
+The API provides detailed error messages and appropriate HTTP status codes for different types of errors:
+
+- **Validation Errors**: 400 Bad Request with field-specific error messages
+- **Authentication Errors**: 401 Unauthorized for missing/invalid tokens
+- **Authorization Errors**: 403 Forbidden for insufficient permissions
+- **Not Found Errors**: 404 for resources that don't exist
+- **Server Errors**: 500 for unexpected server issues
+
+## Examples
+
+### Creating a New Product (Admin)
+
+```bash
+curl -X POST http://localhost:3000/api/v1/products \
+  -H "Authorization: Bearer <admin-token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "iPhone 15 Pro",
+    "description": "Latest iPhone model",
+    "price": 999.99,
+    "stock": 50,
+    "category": "Electronics",
+    "isActive": true
+  }'
 ```
-http://localhost:3000/docs
+
+### Getting Products (Client)
+
+```bash
+curl -X GET "http://localhost:3000/api/v1/products?page=1&limit=10&category=Electronics" \
+  -H "Authorization: Bearer <client-token>"
+```
+
+### Creating an Order (Client)
+
+```bash
+curl -X POST http://localhost:3000/api/v1/orders \
+  -H "Authorization: Bearer <client-token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "totalAmount": 299.99,
+    "currency": "USD",
+    "shippingAddress": "123 Main St, New York, NY 10001",
+    "orderItems": [
+      {
+        "productId": "product-uuid",
+        "quantity": 2
+      }
+    ]
+  }'
 ```
 
 ## Testing
 
-The API includes comprehensive test suites:
+### Swagger Documentation
 
-- Unit tests for controllers, services, and utilities
-- Integration tests for API endpoints
-- Security tests for authentication and authorization
+Interactive API documentation is available at `/docs` when running the application.
 
-Run tests with:
+### Postman Collection
 
-```bash
-npm test
-```
+A comprehensive Postman collection is available at `docs/postman/collection.json` with all endpoints organized by Admin APIs and Client APIs.
 
-## Environment Variables
+## Security
 
-Required environment variables:
+- All sensitive endpoints require authentication
+- JWT tokens expire after 24 hours
+- Role-based access control (RBAC) is implemented
+- Input validation is enforced on all endpoints
+- SQL injection protection through parameterized queries
+- XSS protection through input sanitization
 
-```env
-NODE_ENV=development
-PORT=3000
-JWT_SECRET=your-jwt-secret
-DATABASE_URL=your-database-url
-SWAGGER_SERVER=http://localhost:3000
-```
+## Support
 
-## Database Migrations
+For API support and questions, contact:
 
-Run database migrations:
-
-```bash
-npm run migrate
-```
-
-## Database Seeders
-
-Seed the database with sample data:
-
-```bash
-npm run seed
-```
-
-## Development
-
-Start the development server:
-
-```bash
-npm run dev
-```
-
-## Production
-
-Build and start the production server:
-
-```bash
-npm run build
-npm start
-```
-
-## Docker
-
-Run with Docker:
-
-```bash
-docker-compose up
-```
-
-## Contributing
-
-1. Follow the existing code style
-2. Add tests for new features
-3. Update documentation
-4. Ensure all tests pass
-5. Submit a pull request
-
-## License
-
-This project is licensed under the MIT License.
+- Email: support@ecommerce.com
+- Documentation: Available at `/docs` endpoint
+- Issues: Report via project repository

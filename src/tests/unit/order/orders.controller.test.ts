@@ -95,14 +95,13 @@ const mockOrderService = orderService as jest.Mocked<typeof orderService>;
 
 const mockOrder = {
   id: 'test-order-id',
-  number: 'ORD-1234567890-abc123',
+  orderNumber: 'ORD-1234567890-abc123',
   userId: 'test-user-id',
   status: OrderStatus.DRAFT,
-  total: 99.99,
+  totalAmount: 99.99,
   currency: 'USD',
   createdAt: new Date('2023-01-01'),
   updatedAt: new Date('2023-01-01'),
-  deletedAt: null,
 };
 
 jest.mock('../../../modules/orders/orders.validator', () => ({
@@ -161,22 +160,22 @@ describe('OrderController', () => {
     it('should create order successfully', async () => {
       mockRequest = {
         body: {
-          total: 99.99,
+          totalAmount: 99.99,
           currency: 'USD',
         },
         user: { id: 'test-user-id', role: 'client' },
       };
 
-      mockOrderService.createOrder.mockResolvedValue(mockOrder);
+      mockOrderService.createNewOrder.mockResolvedValue(mockOrder);
 
       await orderController.create(
         mockRequest as Request,
         mockResponse as Response
       );
 
-      expect(mockOrderService.createOrder).toHaveBeenCalledWith(
+      expect(mockOrderService.createNewOrder).toHaveBeenCalledWith(
         {
-          total: 99.99,
+          totalAmount: 99.99,
           currency: 'USD',
         },
         'test-user-id'
@@ -188,7 +187,7 @@ describe('OrderController', () => {
     it('should handle validation errors', async () => {
       mockRequest = {
         body: {
-          total: -10,
+          totalAmount: -10,
           currency: '',
         },
         user: { id: 'test-user-id', role: 'client' },
@@ -208,13 +207,13 @@ describe('OrderController', () => {
     it('should handle service errors', async () => {
       mockRequest = {
         body: {
-          total: 99.99,
+          totalAmount: 99.99,
           currency: 'USD',
         },
         user: { id: 'test-user-id', role: 'client' },
       };
 
-      mockOrderService.createOrder.mockRejectedValue(
+      mockOrderService.createNewOrder.mockRejectedValue(
         new Error('Database error')
       );
 
@@ -235,27 +234,30 @@ describe('OrderController', () => {
       mockRequest = {
         body: {
           userId: 'test-user-id',
-          number: 'ORD-ADMIN-123',
-          total: 199.99,
+          orderNumber: 'ORD-ADMIN-123',
+          totalAmount: 199.99,
           currency: 'EUR',
           status: OrderStatus.PENDING,
         },
       };
 
-      mockOrderService.createOrderAdmin.mockResolvedValue(mockOrder);
+      mockOrderService.createNewOrder.mockResolvedValue(mockOrder);
 
       await orderController.createAdmin(
         mockRequest as Request,
         mockResponse as Response
       );
 
-      expect(mockOrderService.createOrderAdmin).toHaveBeenCalledWith({
-        userId: 'test-user-id',
-        number: 'ORD-ADMIN-123',
-        total: 199.99,
-        currency: 'EUR',
-        status: OrderStatus.PENDING,
-      });
+      expect(mockOrderService.createNewOrder).toHaveBeenCalledWith(
+        {
+          userId: 'test-user-id',
+          orderNumber: 'ORD-ADMIN-123',
+          totalAmount: 199.99,
+          currency: 'EUR',
+          status: OrderStatus.PENDING,
+        },
+        'admin'
+      );
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.CREATED);
       expect(jsonMock).toHaveBeenCalledWith(mockOrder);
     });
@@ -264,7 +266,7 @@ describe('OrderController', () => {
       mockRequest = {
         body: {
           userId: 'invalid-uuid',
-          total: -10,
+          totalAmount: -10,
         },
       };
 
@@ -287,16 +289,15 @@ describe('OrderController', () => {
         user: { id: 'test-user-id', role: 'client' },
       };
 
-      mockOrderService.getOrder.mockResolvedValue(mockOrder);
+      mockOrderService.getOrderById.mockResolvedValue(mockOrder);
 
       await orderController.get(
         mockRequest as Request,
         mockResponse as Response
       );
 
-      expect(mockOrderService.getOrder).toHaveBeenCalledWith(
-        'test-order-id',
-        'test-user-id'
+      expect(mockOrderService.getOrderById).toHaveBeenCalledWith(
+        'test-order-id'
       );
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.OK);
       expect(jsonMock).toHaveBeenCalledWith(mockOrder);
@@ -325,7 +326,9 @@ describe('OrderController', () => {
         user: { id: 'test-user-id', role: 'client' },
       };
 
-      mockOrderService.getOrder.mockRejectedValue(new Error('Order not found'));
+      mockOrderService.getOrderById.mockRejectedValue(
+        new Error('Order not found')
+      );
 
       await orderController.get(
         mockRequest as Request,
@@ -345,14 +348,16 @@ describe('OrderController', () => {
         params: { id: 'test-order-id' },
       };
 
-      mockOrderService.getOrder.mockResolvedValue(mockOrder);
+      mockOrderService.getOrderById.mockResolvedValue(mockOrder);
 
       await orderController.getAdmin(
         mockRequest as Request,
         mockResponse as Response
       );
 
-      expect(mockOrderService.getOrder).toHaveBeenCalledWith('test-order-id');
+      expect(mockOrderService.getOrderById).toHaveBeenCalledWith(
+        'test-order-id'
+      );
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.OK);
       expect(jsonMock).toHaveBeenCalledWith(mockOrder);
     });
@@ -391,16 +396,18 @@ describe('OrderController', () => {
         user: { id: 'test-user-id', role: 'client' },
       };
 
-      mockOrderService.listOrders.mockResolvedValue(mockPaginationResult);
+      mockOrderService.getOrdersByUserId.mockResolvedValue(
+        mockPaginationResult
+      );
 
       await orderController.list(
         mockRequest as Request,
         mockResponse as Response
       );
 
-      expect(mockOrderService.listOrders).toHaveBeenCalledWith(
-        mockRequest,
-        'test-user-id'
+      expect(mockOrderService.getOrdersByUserId).toHaveBeenCalledWith(
+        'test-user-id',
+        mockRequest
       );
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.OK);
       expect(jsonMock).toHaveBeenCalledWith(mockPaginationResult);
@@ -412,7 +419,7 @@ describe('OrderController', () => {
         user: { id: 'test-user-id', role: 'client' },
       };
 
-      mockOrderService.listOrders.mockRejectedValue(
+      mockOrderService.getOrdersByUserId.mockRejectedValue(
         new Error('Database error')
       );
 
@@ -444,14 +451,18 @@ describe('OrderController', () => {
         query: { page: '1', limit: '10' },
       };
 
-      mockOrderService.listOrders.mockResolvedValue(mockPaginationResult);
+      mockOrderService.getAllOrdersWithPagination.mockResolvedValue(
+        mockPaginationResult
+      );
 
       await orderController.listAdmin(
         mockRequest as Request,
         mockResponse as Response
       );
 
-      expect(mockOrderService.listOrders).toHaveBeenCalledWith(mockRequest);
+      expect(mockOrderService.getAllOrdersWithPagination).toHaveBeenCalledWith(
+        mockRequest
+      );
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.OK);
       expect(jsonMock).toHaveBeenCalledWith(mockPaginationResult);
     });
@@ -462,27 +473,30 @@ describe('OrderController', () => {
       mockRequest = {
         params: { id: 'test-order-id' },
         body: {
-          total: 149.99,
+          totalAmount: 149.99,
           currency: 'EUR',
         },
         user: { id: 'test-user-id', role: 'client' },
       };
 
-      const updatedOrder = { ...mockOrder, total: 149.99, currency: 'EUR' };
-      mockOrderService.updateOrder.mockResolvedValue(updatedOrder);
+      const updatedOrder = {
+        ...mockOrder,
+        totalAmount: 149.99,
+        currency: 'EUR',
+      };
+      mockOrderService.updateOrderById.mockResolvedValue(updatedOrder);
 
       await orderController.update(
         mockRequest as Request,
         mockResponse as Response
       );
 
-      expect(mockOrderService.updateOrder).toHaveBeenCalledWith(
+      expect(mockOrderService.updateOrderById).toHaveBeenCalledWith(
         'test-order-id',
         {
-          total: 149.99,
+          totalAmount: 149.99,
           currency: 'EUR',
-        },
-        'test-user-id'
+        }
       );
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.OK);
       expect(jsonMock).toHaveBeenCalledWith(updatedOrder);
@@ -491,7 +505,7 @@ describe('OrderController', () => {
     it('should return 400 when ID is missing', async () => {
       mockRequest = {
         params: {},
-        body: { total: 100 },
+        body: { totalAmount: 100 },
         user: { id: 'test-user-id', role: 'client' },
       };
 
@@ -510,7 +524,7 @@ describe('OrderController', () => {
       mockRequest = {
         params: { id: 'test-order-id' },
         body: {
-          total: -10,
+          totalAmount: -10,
           currency: '',
         },
         user: { id: 'test-user-id', role: 'client' },
@@ -534,33 +548,33 @@ describe('OrderController', () => {
         params: { id: 'test-order-id' },
         body: {
           userId: 'new-user-id',
-          number: 'ORD-NEW-123',
-          total: 299.99,
+          orderNumber: 'ORD-NEW-123',
+          totalAmount: 299.99,
           currency: 'GBP',
-          status: OrderStatus.PAID,
+          status: OrderStatus.CONFIRMED,
         },
       };
 
       const updatedOrder = {
         ...mockOrder,
         userId: 'new-user-id',
-        total: 299.99,
+        totalAmount: 299.99,
       };
-      mockOrderService.updateOrderAdmin.mockResolvedValue(updatedOrder);
+      mockOrderService.updateOrderById.mockResolvedValue(updatedOrder);
 
       await orderController.updateAdmin(
         mockRequest as Request,
         mockResponse as Response
       );
 
-      expect(mockOrderService.updateOrderAdmin).toHaveBeenCalledWith(
+      expect(mockOrderService.updateOrderById).toHaveBeenCalledWith(
         'test-order-id',
         {
           userId: 'new-user-id',
-          number: 'ORD-NEW-123',
-          total: 299.99,
+          orderNumber: 'ORD-NEW-123',
+          totalAmount: 299.99,
           currency: 'GBP',
-          status: OrderStatus.PAID,
+          status: OrderStatus.CONFIRMED,
         }
       );
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.OK);
@@ -570,7 +584,7 @@ describe('OrderController', () => {
     it('should return 400 when ID is missing', async () => {
       mockRequest = {
         params: {},
-        body: { total: 100 },
+        body: { totalAmount: 100 },
       };
 
       await orderController.updateAdmin(
@@ -591,7 +605,7 @@ describe('OrderController', () => {
         params: { id: 'test-order-id' },
       };
 
-      mockOrderService.softDeleteOrder.mockResolvedValue({
+      mockOrderService.softDeleteOrderById.mockResolvedValue({
         message: 'Order deleted successfully',
       });
 
@@ -600,7 +614,7 @@ describe('OrderController', () => {
         mockResponse as Response
       );
 
-      expect(mockOrderService.softDeleteOrder).toHaveBeenCalledWith(
+      expect(mockOrderService.softDeleteOrderById).toHaveBeenCalledWith(
         'test-order-id'
       );
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.OK);
@@ -630,7 +644,7 @@ describe('OrderController', () => {
         params: { id: 'non-existent-id' },
       };
 
-      mockOrderService.softDeleteOrder.mockRejectedValue(
+      mockOrderService.softDeleteOrderById.mockRejectedValue(
         new Error('Order not found')
       );
 
@@ -652,14 +666,14 @@ describe('OrderController', () => {
         params: { id: 'test-order-id' },
       };
 
-      mockOrderService.restoreOrder.mockResolvedValue(mockOrder);
+      mockOrderService.restoreDeletedOrderById.mockResolvedValue(mockOrder);
 
       await orderController.restore(
         mockRequest as Request,
         mockResponse as Response
       );
 
-      expect(mockOrderService.restoreOrder).toHaveBeenCalledWith(
+      expect(mockOrderService.restoreDeletedOrderById).toHaveBeenCalledWith(
         'test-order-id'
       );
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.OK);
@@ -687,7 +701,7 @@ describe('OrderController', () => {
         params: { id: 'test-order-id' },
       };
 
-      mockOrderService.restoreOrder.mockRejectedValue(
+      mockOrderService.restoreDeletedOrderById.mockRejectedValue(
         new Error('Order is not deleted')
       );
 

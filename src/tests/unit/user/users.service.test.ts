@@ -118,7 +118,7 @@ describe('UserService', () => {
     });
   });
 
-  describe('createUser', () => {
+  describe('createNewUser', () => {
     it('should create a user successfully', async () => {
       const userData: CreateUserInput = {
         email: 'test@example.com',
@@ -129,7 +129,7 @@ describe('UserService', () => {
         isActive: true,
       };
 
-      const result = await userService.createUser(userData);
+      const result = await userService.createNewUser(userData);
 
       expect(User.create).toHaveBeenCalledWith({
         email: 'test@example.com',
@@ -162,7 +162,7 @@ describe('UserService', () => {
         isActive: true,
       };
 
-      await userService.createUser(userData);
+      await userService.createNewUser(userData);
 
       expect(User.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -172,9 +172,9 @@ describe('UserService', () => {
     });
   });
 
-  describe('getUser', () => {
+  describe('getUserById', () => {
     it('should return user when found', async () => {
-      const result = await userService.getUser('test-user-id');
+      const result = await userService.getUserById('test-user-id');
 
       expect(User.findByPk).toHaveBeenCalledWith('test-user-id');
       expect(result).toEqual({
@@ -193,13 +193,13 @@ describe('UserService', () => {
     it('should throw error when user not found', async () => {
       (User.findByPk as jest.Mock).mockResolvedValue(null);
 
-      await expect(userService.getUser('non-existent-id')).rejects.toThrow(
+      await expect(userService.getUserById('non-existent-id')).rejects.toThrow(
         'User not found'
       );
     });
   });
 
-  describe('listUsers', () => {
+  describe('getAllUsersWithPagination', () => {
     it('should return paginated user list', async () => {
       const mockRequest = {
         pagination: {
@@ -207,10 +207,17 @@ describe('UserService', () => {
           limit: 10,
           offset: 0,
         },
-        query: {},
+        enhancedPagination: {
+          page: 1,
+          limit: 10,
+          offset: 0,
+          sortBy: 'createdAt',
+          sortOrder: 'desc',
+          filters: {},
+        },
       } as unknown as Request;
 
-      const result = await userService.listUsers(mockRequest);
+      const result = await userService.getAllUsersWithPagination(mockRequest);
 
       expect(User.findAndCountAll).toHaveBeenCalledWith({
         where: {},
@@ -244,20 +251,23 @@ describe('UserService', () => {
     it('should throw error when pagination not available', async () => {
       const mockRequest = {} as unknown as Request;
 
-      await expect(userService.listUsers(mockRequest)).rejects.toThrow(
-        'Pagination not available'
-      );
+      await expect(
+        userService.getAllUsersWithPagination(mockRequest)
+      ).rejects.toThrow('Enhanced pagination not available');
     });
   });
 
-  describe('updateUser', () => {
+  describe('updateUserById', () => {
     it('should update user successfully', async () => {
       const updateData: UpdateUserInput = {
         firstName: 'Jane',
         lastName: 'Smith',
       };
 
-      const result = await userService.updateUser('test-user-id', updateData);
+      const result = await userService.updateUserById(
+        'test-user-id',
+        updateData
+      );
 
       expect(User.findByPk).toHaveBeenCalledWith('test-user-id');
       expect(mockUser.update).toHaveBeenCalledWith({
@@ -282,7 +292,7 @@ describe('UserService', () => {
         password: 'newPassword123',
       };
 
-      await userService.updateUser('test-user-id', updateData);
+      await userService.updateUserById('test-user-id', updateData);
 
       expect(mockUser.update).toHaveBeenCalledWith({
         password: expect.not.stringContaining('newPassword123'),
@@ -293,14 +303,14 @@ describe('UserService', () => {
       (User.findByPk as jest.Mock).mockResolvedValue(null);
 
       await expect(
-        userService.updateUser('non-existent-id', { firstName: 'Jane' })
+        userService.updateUserById('non-existent-id', { firstName: 'Jane' })
       ).rejects.toThrow('User not found');
     });
   });
 
-  describe('softDeleteUser', () => {
+  describe('softDeleteUserById', () => {
     it('should soft delete user successfully', async () => {
-      const result = await userService.softDeleteUser('test-user-id');
+      const result = await userService.softDeleteUserById('test-user-id');
 
       expect(User.findByPk).toHaveBeenCalledWith('test-user-id');
       expect(mockUser.destroy).toHaveBeenCalled();
@@ -311,12 +321,12 @@ describe('UserService', () => {
       (User.findByPk as jest.Mock).mockResolvedValue(null);
 
       await expect(
-        userService.softDeleteUser('non-existent-id')
+        userService.softDeleteUserById('non-existent-id')
       ).rejects.toThrow('User not found');
     });
   });
 
-  describe('restoreUser', () => {
+  describe('restoreDeletedUserById', () => {
     it('should restore user successfully', async () => {
       const deletedUser = {
         ...mockUser,
@@ -324,7 +334,7 @@ describe('UserService', () => {
       };
       (User.findByPk as jest.Mock).mockResolvedValue(deletedUser);
 
-      const result = await userService.restoreUser('test-user-id');
+      const result = await userService.restoreDeletedUserById('test-user-id');
 
       expect(User.findByPk).toHaveBeenCalledWith('test-user-id', {
         paranoid: false,
@@ -346,15 +356,15 @@ describe('UserService', () => {
     it('should throw error when user not found', async () => {
       (User.findByPk as jest.Mock).mockResolvedValue(null);
 
-      await expect(userService.restoreUser('non-existent-id')).rejects.toThrow(
-        'User not found'
-      );
+      await expect(
+        userService.restoreDeletedUserById('non-existent-id')
+      ).rejects.toThrow('User not found');
     });
 
     it('should throw error when user is not deleted', async () => {
-      await expect(userService.restoreUser('test-user-id')).rejects.toThrow(
-        'User is not deleted'
-      );
+      await expect(
+        userService.restoreDeletedUserById('test-user-id')
+      ).rejects.toThrow('User is not deleted');
     });
   });
 });

@@ -1,32 +1,32 @@
 import { Request } from 'express';
+import { Op } from 'sequelize';
 import Product from '../../database/models/Product';
 import { buildListOptions } from '../../utils/query';
 import { formatProduct, formatProductList } from './products.formatter';
 import { CreateProductInput, UpdateProductInput } from './products.validator';
 
 export class ProductService {
-  async createProduct(data: CreateProductInput) {
+  async createNewProduct(data: CreateProductInput) {
     const productData: any = {
       name: data.name,
       description: data.description,
       price: data.price,
-      stock: data.stock,
-      isActive: data.isActive,
+      stock: data.stock || 0,
+      isActive: data.isActive !== undefined ? data.isActive : true,
     };
 
     if (data.imageUrl !== undefined) {
       productData.imageUrl = data.imageUrl;
     }
-    if (data.category !== undefined) {
-      productData.category = data.category;
+    if (data.categoryId !== undefined) {
+      productData.categoryId = data.categoryId;
     }
 
     const product = await Product.create(productData);
-
     return formatProduct(product);
   }
 
-  async getProduct(id: string) {
+  async getProductById(id: string) {
     const product = await Product.findByPk(id);
     if (!product) {
       throw new Error('Product not found');
@@ -35,21 +35,30 @@ export class ProductService {
     return formatProduct(product);
   }
 
-  async listProducts(req: Request) {
-    const { pagination } = req;
-    if (!pagination) {
-      throw new Error('Pagination not available');
+  async getProductByName(name: string) {
+    const product = await Product.findOne({ where: { name } });
+    if (!product) {
+      throw new Error('Product not found');
+    }
+
+    return formatProduct(product);
+  }
+
+  async getAllProductsWithPagination(req: Request) {
+    const { enhancedPagination } = req;
+    if (!enhancedPagination) {
+      throw new Error('Enhanced pagination not available');
     }
 
     // Build query options
-    const allowedFilters = ['category', 'isActive'];
+    const allowedFilters = ['categoryId', 'isActive', 'price'];
     const queryOptions = buildListOptions(req.query, allowedFilters);
 
     // Add pagination
     const options = {
       ...queryOptions,
-      limit: pagination.limit,
-      offset: pagination.offset,
+      limit: enhancedPagination.limit,
+      offset: enhancedPagination.offset,
     };
 
     const { count, rows } = await Product.findAndCountAll(options);
@@ -57,35 +66,109 @@ export class ProductService {
     return {
       data: formatProductList(rows),
       pagination: {
-        page: pagination.page,
-        limit: pagination.limit,
+        page: enhancedPagination.page,
+        limit: enhancedPagination.limit,
         total: count,
-        totalPages: Math.ceil(count / pagination.limit),
+        totalPages: Math.ceil(count / enhancedPagination.limit),
       },
     };
   }
 
-  async updateProduct(id: string, data: UpdateProductInput) {
+  async getProductsByCategory(categoryId: string, req: Request) {
+    const { enhancedPagination } = req;
+    if (!enhancedPagination) {
+      throw new Error('Enhanced pagination not available');
+    }
+
+    const options = {
+      where: { categoryId, isActive: true },
+      limit: enhancedPagination.limit,
+      offset: enhancedPagination.offset,
+    };
+
+    const { count, rows } = await Product.findAndCountAll(options);
+
+    return {
+      data: formatProductList(rows),
+      pagination: {
+        page: enhancedPagination.page,
+        limit: enhancedPagination.limit,
+        total: count,
+        totalPages: Math.ceil(count / enhancedPagination.limit),
+      },
+    };
+  }
+
+  async searchProductsByKeyword(keyword: string, req: Request) {
+    const { enhancedPagination } = req;
+    if (!enhancedPagination) {
+      throw new Error('Enhanced pagination not available');
+    }
+
+    const options = {
+      where: {
+        [Op.or]: [
+          { name: { [Op.iLike]: `%${keyword}%` } },
+          { description: { [Op.iLike]: `%${keyword}%` } },
+        ],
+        isActive: true,
+      },
+      limit: enhancedPagination.limit,
+      offset: enhancedPagination.offset,
+    };
+
+    const { count, rows } = await Product.findAndCountAll(options);
+
+    return {
+      data: formatProductList(rows),
+      pagination: {
+        page: enhancedPagination.page,
+        limit: enhancedPagination.limit,
+        total: count,
+        totalPages: Math.ceil(count / enhancedPagination.limit),
+      },
+    };
+  }
+
+  async updateProductById(id: string, data: UpdateProductInput) {
     const product = await Product.findByPk(id);
     if (!product) {
       throw new Error('Product not found');
     }
 
-    const updateData: any = {};
-    if (data.name !== undefined) updateData.name = data.name;
-    if (data.description !== undefined)
-      updateData.description = data.description;
-    if (data.price !== undefined) updateData.price = data.price;
-    if (data.stock !== undefined) updateData.stock = data.stock;
-    if (data.imageUrl !== undefined) updateData.imageUrl = data.imageUrl;
-    if (data.category !== undefined) updateData.category = data.category;
-    if (data.isActive !== undefined) updateData.isActive = data.isActive;
-
-    await product.update(updateData);
+    await product.update(data);
     return formatProduct(product);
   }
 
-  async softDeleteProduct(id: string) {
+  async updateProductStockById(id: string, newStock: number) {
+    const product = await Product.findByPk(id);
+    if (!product) {
+      throw new Error('Product not found');
+    }
+
+    if (newStock < 0) {
+      throw new Error('Stock cannot be negative');
+    }
+
+    await product.update({ stock: newStock });
+    return formatProduct(product);
+  }
+
+  async updateProductPriceById(id: string, newPrice: number) {
+    const product = await Product.findByPk(id);
+    if (!product) {
+      throw new Error('Product not found');
+    }
+
+    if (newPrice < 0) {
+      throw new Error('Price cannot be negative');
+    }
+
+    await product.update({ price: newPrice });
+    return formatProduct(product);
+  }
+
+  async softDeleteProductById(id: string) {
     const product = await Product.findByPk(id);
     if (!product) {
       throw new Error('Product not found');
@@ -95,7 +178,7 @@ export class ProductService {
     return { message: 'Product deleted successfully' };
   }
 
-  async restoreProduct(id: string) {
+  async restoreDeletedProductById(id: string) {
     const product = await Product.findByPk(id, { paranoid: false });
     if (!product) {
       throw new Error('Product not found');
@@ -107,6 +190,38 @@ export class ProductService {
 
     await product.restore();
     return formatProduct(product);
+  }
+
+  async activateProductById(id: string) {
+    const product = await Product.findByPk(id);
+    if (!product) {
+      throw new Error('Product not found');
+    }
+
+    await product.update({ isActive: true });
+    return formatProduct(product);
+  }
+
+  async deactivateProductById(id: string) {
+    const product = await Product.findByPk(id);
+    if (!product) {
+      throw new Error('Product not found');
+    }
+
+    await product.update({ isActive: false });
+    return formatProduct(product);
+  }
+
+  async getLowStockProducts(threshold: number = 10) {
+    const products = await Product.findAll({
+      where: {
+        stock: { [Op.lte]: threshold },
+        isActive: true,
+      },
+      order: [['stock', 'ASC']],
+    });
+
+    return formatProductList(products);
   }
 }
 
