@@ -8,6 +8,7 @@ import orderRoutes from './modules/orders/orders.routes';
 import userRoutes from './modules/users/users.routes';
 import productRoutes from './modules/products/products.routes';
 import authRoutes from './modules/auth/auth.routes';
+import { standardResponseMiddleware } from './middleware/standard-response';
 
 const app = express();
 
@@ -26,6 +27,9 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // Compression middleware
 app.use(compression());
+
+// Standardize all JSON responses
+app.use(standardResponseMiddleware);
 
 // Swagger documentation
 app.use(
@@ -60,7 +64,9 @@ app.use(
  *                   example: "2024-01-01T12:00:00.000Z"
  */
 app.get('/health', (req, res) => {
-  res.status(200).json({ status: 'OK', timestamp: new Date().toISOString() });
+  res
+    .status(200)
+    .json({ message: 'OK', data: { timestamp: new Date().toISOString() } });
 });
 
 // API routes
@@ -71,13 +77,13 @@ app.use('/api/v1', authRoutes);
 
 // 404 handler
 app.use('*', (req, res) => {
-  res.status(404).json({ message: 'Route not found' });
+  res.status(404).json({ message: 'Route not found', data: {} });
 });
 
 // Error handler
 app.use((err: any, req: express.Request, res: express.Response) => {
   console.error(err.stack);
-  res.status(500).json({ message: 'Internal server error' });
+  res.status(500).json({ message: 'Internal server error', data: {} });
 });
 
 export default app;

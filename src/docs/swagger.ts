@@ -34,6 +34,22 @@ const options = {
         },
       },
       schemas: {
+        StandardResponse: {
+          type: 'object',
+          properties: {
+            success: { type: 'boolean', example: true },
+            message: { type: 'string', example: 'Login successful.' },
+            data: { type: 'object', example: {} },
+          },
+          required: ['success', 'message', 'data'],
+          description:
+            'Unified response envelope for all endpoints. Errors also use this envelope with success=false and empty data.',
+          example: {
+            success: true,
+            message: 'Login successful.',
+            data: {},
+          },
+        },
         // Common schemas
         UUID: {
           type: 'string',
@@ -1160,35 +1176,29 @@ const options = {
         },
 
         PaginationResponse: {
-          type: 'object',
-          properties: {
-            success: { type: 'boolean', example: true },
-            message: { type: 'string' },
-            data: { type: 'array', items: { type: 'object' } },
-            pagination: { $ref: '#/components/schemas/Pagination' },
-          },
-          required: ['success', 'message', 'data', 'pagination'],
+          allOf: [
+            { $ref: '#/components/schemas/StandardResponse' },
+            {
+              type: 'object',
+              properties: {
+                data: { type: 'array', items: { type: 'object' } },
+                pagination: { $ref: '#/components/schemas/Pagination' },
+              },
+              required: ['pagination'],
+            },
+          ],
         },
 
         Error: {
-          type: 'object',
-          properties: {
-            success: { type: 'boolean', example: false },
-            message: { type: 'string', example: 'Validation failed' },
-            errors: {
-              type: 'array',
-              items: {
-                type: 'object',
-                properties: {
-                  field: { type: 'string', example: 'email' },
-                  message: { type: 'string', example: 'Email is required' },
-                  value: { type: 'string', example: '' },
-                },
-                required: ['field', 'message'],
+          allOf: [
+            { $ref: '#/components/schemas/StandardResponse' },
+            {
+              type: 'object',
+              properties: {
+                success: { type: 'boolean', example: false },
               },
             },
-          },
-          required: ['success', 'message'],
+          ],
         },
 
         AuthenticationError: {
@@ -1222,16 +1232,7 @@ const options = {
           required: ['success', 'message', 'error'],
         },
 
-        SuccessResponse: {
-          type: 'object',
-          properties: {
-            success: { type: 'boolean', example: true },
-            message: { type: 'string' },
-            data: { type: 'object' },
-            pagination: { $ref: '#/components/schemas/Pagination' },
-          },
-          required: ['success', 'message'],
-        },
+        SuccessResponse: { $ref: '#/components/schemas/StandardResponse' },
       },
     },
     security: [

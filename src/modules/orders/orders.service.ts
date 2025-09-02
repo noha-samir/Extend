@@ -11,25 +11,105 @@ import {
   UpdateOrderInput,
   CreateOrderItemInput,
 } from './orders.validator';
+import sequelize from '../../database';
 
 export class OrderService {
-  async createNewOrder(data: CreateOrderInput, userId: string) {
+  async createNewOrder(
+    data: CreateOrderInput & { orderItems?: CreateOrderItemInput[] },
+    userId: string
+  ) {
     // Generate unique order number
     const orderNumber = await this.generateUniqueOrderNumber();
 
-    const orderData = {
-      userId,
-      orderNumber,
-      status: OrderStatus.DRAFT,
-      totalAmount: 0.0,
-      currency: data.currency || 'USD',
-      shippingAddress: data.shippingAddress || null,
-      billingAddress: data.billingAddress || null,
-      notes: data.notes || null,
-    };
+    const orderId = await sequelize.transaction(async transaction => {
+      const order = await Order.create(
+        {
+          userId,
+          orderNumber,
+          status: OrderStatus.DRAFT,
+          totalAmount: 0.0,
+          currency: data.currency || 'USD',
+          shippingAddress: data.shippingAddress || null,
+          billingAddress: data.billingAddress || null,
+          notes: data.notes || null,
+        },
+        { transaction }
+      );
 
-    const order = await Order.create(orderData);
-    return formatOrder(order);
+      let computedTotalAmount = 0.0;
+
+      if (Array.isArray(data.orderItems) && data.orderItems.length > 0) {
+        // Aggregate requested quantities per product
+        const aggregatedQuantities: Record<string, number> = {};
+        for (const item of data.orderItems) {
+          aggregatedQuantities[item.productId] =
+            (aggregatedQuantities[item.productId] || 0) + item.quantity;
+        }
+
+        const productIds = Object.keys(aggregatedQuantities);
+        const products = await Product.findAll({
+          where: { id: productIds },
+          paranoid: false,
+          transaction,
+        } as any);
+
+        if (products.length !== productIds.length) {
+          throw new Error('Product not found');
+        }
+
+        const productById = new Map(products.map(p => [p.id, p]));
+
+        // Validate products and total requested quantities
+        for (const productId of productIds) {
+          const product = productById.get(productId)!;
+          if (product.deletedAt) {
+            throw new Error('Product has been deleted');
+          }
+          if (!product.isActive) {
+            throw new Error('Product is not available');
+          }
+          const requestedQty = aggregatedQuantities[productId] ?? 0;
+          if (product.stock < requestedQty) {
+            throw new Error('Insufficient product stock');
+          }
+        }
+
+        // Build order items from original items to preserve multiplicity
+        const orderItemsRows = data.orderItems.map(item => {
+          const product = productById.get(item.productId)!;
+          const unitPrice = product.price as unknown as number;
+          const totalPrice = unitPrice * item.quantity;
+          computedTotalAmount += totalPrice;
+          return {
+            orderId: order.id,
+            productId: item.productId,
+            quantity: item.quantity,
+            unitPrice,
+            totalPrice,
+          };
+        });
+
+        await OrderItem.bulkCreate(orderItemsRows as any, { transaction });
+
+        // Single CASE update for product stocks
+        const cases = productIds
+          .map(id => `WHEN '${id}' THEN stock - ${aggregatedQuantities[id]}`)
+          .join(' ');
+        const idsList = productIds.map(id => `'${id}'`).join(', ');
+        const updateSql = `UPDATE product SET stock = CASE id ${cases} END WHERE id IN (${idsList})`;
+        await sequelize.query(updateSql, { transaction });
+      }
+
+      if (computedTotalAmount !== order.totalAmount) {
+        await order.update(
+          { totalAmount: computedTotalAmount },
+          { transaction }
+        );
+      }
+
+      return order.id;
+    });
+    return await this.getOrderById(orderId);
   }
 
   async getOrderById(id: string) {
