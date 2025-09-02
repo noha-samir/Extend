@@ -13,9 +13,9 @@ async function startServer() {
     await sequelize.authenticate();
     console.log('Database connection has been established successfully.');
 
-    // Sync database (in development)
-    if (process.env.NODE_ENV === 'development') {
-      await sequelize.sync({ alter: true });
+    // Optional sync only when explicitly enabled (avoid creating duplicate indexes in MySQL)
+    if (process.env.DB_SYNC === 'true') {
+      await sequelize.sync();
       console.log('Database synced successfully.');
     }
 

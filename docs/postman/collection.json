@@ -582,7 +582,9 @@
               "name": "Get All Categories (Admin)",
               "request": {
                 "method": "GET",
-                "header": [],
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{authToken}}" }
+                ],
                 "url": {
                   "raw": "{{baseUrl}}/api/v1/admin/categories?page=1&limit=10",
                   "host": ["{{baseUrl}}"],
@@ -621,10 +623,8 @@
               "request": {
                 "method": "POST",
                 "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{authToken}}" }
                 ],
                 "body": {
                   "mode": "raw",
@@ -642,7 +642,9 @@
               "name": "Get Category by ID",
               "request": {
                 "method": "GET",
-                "header": [],
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{authToken}}" }
+                ],
                 "url": {
                   "raw": "{{baseUrl}}/api/v1/admin/categories/{{categoryId}}",
                   "host": ["{{baseUrl}}"],
@@ -656,10 +658,8 @@
               "request": {
                 "method": "PUT",
                 "header": [
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{authToken}}" }
                 ],
                 "body": {
                   "mode": "raw",
@@ -677,7 +677,9 @@
               "name": "Delete Category",
               "request": {
                 "method": "DELETE",
-                "header": [],
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{authToken}}" }
+                ],
                 "url": {
                   "raw": "{{baseUrl}}/api/v1/admin/categories/{{categoryId}}",
                   "host": ["{{baseUrl}}"],
@@ -690,7 +692,9 @@
               "name": "Restore Deleted Category",
               "request": {
                 "method": "PATCH",
-                "header": [],
+                "header": [
+                  { "key": "Authorization", "value": "Bearer {{authToken}}" }
+                ],
                 "url": {
                   "raw": "{{baseUrl}}/api/v1/admin/categories/{{categoryId}}/restore",
                   "host": ["{{baseUrl}}"],
@@ -994,27 +998,14 @@
           "description": "Category exploration and search for customers",
           "item": [
             {
-              "name": "Get Active Categories",
+              "name": "List/Search Categories",
               "request": {
                 "method": "GET",
                 "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}/api/v1/categories/active",
+                  "raw": "{{baseUrl}}/api/v1/categories?q=electronics&page=1&limit=10",
                   "host": ["{{baseUrl}}"],
-                  "path": ["api", "v1", "categories", "active"]
-                },
-                "description": "Get all active categories ordered by sort order and name"
-              }
-            },
-            {
-              "name": "Search Categories",
-              "request": {
-                "method": "GET",
-                "header": [],
-                "url": {
-                  "raw": "{{baseUrl}}/api/v1/categories/search?q=electronics&page=1&limit=10",
-                  "host": ["{{baseUrl}}"],
-                  "path": ["api", "v1", "categories", "search"],
+                  "path": ["api", "v1", "categories"],
                   "query": [
                     {
                       "key": "q",
@@ -1041,7 +1032,7 @@
                     }
                   ]
                 },
-                "description": "Search categories with pagination, sorting, and filtering"
+                "description": "List/search categories with dynamic filters, pagination, and sorting"
               }
             },
             {

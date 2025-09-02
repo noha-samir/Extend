@@ -54,12 +54,19 @@ export function formatCategory(category: any): FormattedCategory {
     createdAt,
     updatedAt,
     deletedAt,
-    ...(category.getDataValue &&
-      category.getDataValue('_count') && {
-        _count: {
-          products: (category as any)._count.products || 0,
-        },
-      }),
+    ...(() => {
+      if (!category.getDataValue) return {};
+      const c = category.getDataValue('_count');
+      if (!c && c !== 0) return {};
+      if (typeof c === 'number') {
+        return { _count: { products: c } };
+      }
+      if (typeof c === 'object' && c !== null) {
+        const products = (c as any).products ?? 0;
+        return { _count: { products } };
+      }
+      return {};
+    })(),
   };
 }
 

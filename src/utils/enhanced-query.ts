@@ -40,7 +40,7 @@ export function buildEnhancedListOptions(
   // Apply search across multiple fields if search query is provided
   if (filters && filters.q && searchFields.length > 0) {
     const searchConditions = searchFields.map(field => ({
-      [field]: { [Op.iLike]: `%${String(filters.q)}%` },
+      [field]: { [Op.like]: `%${String(filters.q)}%` },
     })) as unknown as WhereOptions[];
 
     Object.assign(where, { [Op.or]: searchConditions } as WhereOptions);

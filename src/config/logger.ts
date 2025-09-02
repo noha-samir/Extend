@@ -1,5 +1,5 @@
 import winston from 'winston';
-import { config } from '@/config';
+import { config } from './index';
 
 const logFormat = winston.format.combine(
   winston.format.timestamp(),
@@ -18,10 +18,12 @@ export const logger = winston.createLogger({
 });
 
 if (config.nodeEnv !== 'production') {
-  logger.add(new winston.transports.Console({
-    format: winston.format.combine(
-      winston.format.colorize(),
-      winston.format.simple()
-    ),
-  }));
+  logger.add(
+    new winston.transports.Console({
+      format: winston.format.combine(
+        winston.format.colorize(),
+        winston.format.simple()
+      ),
+    })
+  );
 }

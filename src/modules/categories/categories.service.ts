@@ -1,6 +1,8 @@
 import { Request } from 'express';
 import { Op } from 'sequelize';
 import Category from '../../database/models/Category';
+import { AppError } from '../../utils/app-error';
+import { MESSAGES } from '../../constants/messages';
 import {
   buildEnhancedListOptions,
   buildPaginationResponse,
@@ -12,6 +14,11 @@ import {
 } from './categories.validator';
 
 export class CategoryService {
+  /**
+   * Create a new category
+   * @param data - Validated create payload
+   * @returns Newly created category (formatted)
+   */
   async createNewCategory(data: CreateCategoryInput) {
     const categoryData: any = {
       name: data.name,
@@ -21,35 +28,55 @@ export class CategoryService {
       isActive: data.isActive !== undefined ? data.isActive : true,
       sortOrder: data.sortOrder || 0,
     };
+    console.log('nohaaaaa7');
 
     const category = await Category.create(categoryData);
+    console.log('nohaaaaa8');
+
     return formatCategory(category);
   }
 
+  /**
+   * Get category by ID
+   * @param id - Category UUID
+   * @returns Category (formatted)
+   * @throws Error when not found
+   */
   async getCategoryById(id: string) {
     const category = await Category.findOne({
       where: { id, isActive: true, deletedAt: null },
     });
     if (!category) {
-      throw new Error('Category not found');
+      throw new AppError(MESSAGES.CATEGORY_NOT_FOUND, 404);
     }
 
     return formatCategory(category);
   }
 
+  /**
+   * Get category by slug
+   * @param slug - Category slug
+   * @returns Category (formatted)
+   * @throws Error when not found
+   */
   async getCategoryBySlug(slug: string) {
     const category = await Category.findOne({ where: { slug } });
     if (!category) {
-      throw new Error('Category not found');
+      throw new AppError(MESSAGES.CATEGORY_NOT_FOUND, 404);
     }
 
     return formatCategory(category);
   }
 
+  /**
+   * List categories using enhanced pagination middleware
+   * @param req - Express request with enhancedPagination context
+   * @returns Paginated categories list
+   */
   async getAllCategoriesWithEnhancedPagination(req: Request) {
     const { enhancedPagination } = req;
     if (!enhancedPagination) {
-      throw new Error('Enhanced pagination not available');
+      throw new AppError(MESSAGES.BAD_REQUEST, 400);
     }
 
     const { page, limit } = enhancedPagination;
@@ -79,7 +106,7 @@ export class CategoryService {
         include: [
           [
             Category.sequelize?.literal(
-              '(SELECT COUNT(*) FROM "orderItems" WHERE "orderItems"."productId" = "Category"."id")'
+              '(SELECT COUNT(*) FROM `product` WHERE `product`.`categoryId` = `Category`.`id`)'
             ),
             '_count',
           ],
@@ -98,6 +125,11 @@ export class CategoryService {
     );
   }
 
+  /**
+   * Legacy/basic pagination list
+   * @param paginationOptions - Page, limit, offset, sort and filters
+   * @returns Paginated categories list
+   */
   async getAllCategoriesWithPagination(paginationOptions: any) {
     const { page, limit, offset, sortBy, sortOrder, filters } =
       paginationOptions;
@@ -106,7 +138,7 @@ export class CategoryService {
 
     // Apply filters
     if (filters.name) {
-      whereClause.name = { [Op.iLike]: `%${filters.name}%` };
+      whereClause.name = { [Op.like]: `%${filters.name}%` };
     }
 
     const options = {
@@ -126,13 +158,18 @@ export class CategoryService {
     );
   }
 
+  /**
+   * Full-text search across name, description, slug
+   * @param query - Search string
+   * @returns Matching categories (formatted)
+   */
   async searchCategories(query: string) {
     const categories = await Category.findAll({
       where: {
         [Op.or]: [
-          { name: { [Op.iLike]: `%${query}%` } },
-          { description: { [Op.iLike]: `%${query}%` } },
-          { slug: { [Op.iLike]: `%${query}%` } },
+          { name: { [Op.like]: `%${query}%` } },
+          { description: { [Op.like]: `%${query}%` } },
+          { slug: { [Op.like]: `%${query}%` } },
         ],
         isActive: true,
         deletedAt: null,
@@ -143,9 +180,14 @@ export class CategoryService {
     return formatCategoryList(categories);
   }
 
+  /**
+   * Get a category with its active products
+   * @param id - Category UUID
+   * @returns Category with products (formatted)
+   */
   async getCategoryWithProducts(id: string) {
     if (!Category.sequelize?.models.Product) {
-      throw new Error('Product model not available');
+      throw new AppError(MESSAGES.DATABASE_ERROR, 500);
     }
 
     const category = await Category.findOne({
@@ -161,12 +203,17 @@ export class CategoryService {
     });
 
     if (!category) {
-      throw new Error('Category not found');
+      throw new AppError(MESSAGES.CATEGORY_NOT_FOUND, 404);
     }
 
     return formatCategory(category);
   }
 
+  /**
+   * Check if an active, non-deleted category exists
+   * @param id - Category UUID
+   * @returns True if exists
+   */
   async checkCategoryExists(id: string): Promise<boolean> {
     const category = await Category.findOne({
       where: { id, isActive: true, deletedAt: null },
@@ -175,6 +222,10 @@ export class CategoryService {
     return !!category;
   }
 
+  /**
+   * List active categories ordered by sortOrder then name
+   * @returns Active categories (formatted)
+   */
   async getActiveCategories() {
     const categories = await Category.findAll({
       where: { isActive: true, deletedAt: null },
@@ -187,50 +238,72 @@ export class CategoryService {
     return formatCategoryList(categories);
   }
 
+  /**
+   * Update a category by ID
+   * @param id - Category UUID
+   * @param data - Partial update payload
+   * @returns Updated category (formatted)
+   */
   async updateCategoryById(id: string, data: UpdateCategoryInput) {
     const category = await Category.findByPk(id);
     if (!category) {
-      throw new Error('Category not found');
+      throw new AppError(MESSAGES.CATEGORY_NOT_FOUND, 404);
     }
 
     const updatedCategory = await category.update(data);
     return formatCategory(updatedCategory);
   }
 
+  /**
+   * Soft delete a category if it has no products
+   * @param id - Category UUID
+   * @returns Delete confirmation message
+   */
   async softDeleteCategoryById(id: string) {
     const category = await Category.findByPk(id);
     if (!category) {
-      throw new Error('Category not found');
+      throw new AppError(MESSAGES.CATEGORY_NOT_FOUND, 404);
     }
 
     // Check if category has products
     const productCount = await category.$count('products');
     if (productCount > 0) {
-      throw new Error('Cannot delete category with existing products');
+      throw new AppError(MESSAGES.CATEGORY_HAS_PRODUCTS, 400);
     }
 
     await category.destroy();
-    return { message: 'Category deleted successfully' };
+    return { message: MESSAGES.CATEGORY_DELETED };
   }
 
+  /**
+   * Restore a soft-deleted category
+   * @param id - Category UUID
+   * @returns Restored category (formatted)
+   */
   async restoreDeletedCategoryById(id: string) {
     const category = await Category.findByPk(id, { paranoid: false });
     if (!category) {
-      throw new Error('Category not found');
+      throw new AppError(MESSAGES.CATEGORY_NOT_FOUND, 404);
     }
 
     if (!category.deletedAt) {
-      throw new Error('Category is not deleted');
+      throw new AppError(MESSAGES.BAD_REQUEST, 400);
     }
 
     await category.restore();
     return formatCategory(category);
   }
 
+  /**
+   * Search categories with enhanced pagination
+   * @param query - Search string
+   * @param req - Request with enhancedPagination
+   * @returns Paginated search results
+   */
   async getCategoriesBySearch(query: string, req: Request) {
     const { enhancedPagination } = req;
     if (!enhancedPagination) {
-      throw new Error('Enhanced pagination not available');
+      throw new AppError(MESSAGES.BAD_REQUEST, 400);
     }
 
     const { page, limit } = enhancedPagination;
@@ -238,9 +311,9 @@ export class CategoryService {
     const options = {
       where: {
         [Op.or]: [
-          { name: { [Op.iLike]: `%${query}%` } },
-          { description: { [Op.iLike]: `%${query}%` } },
-          { slug: { [Op.iLike]: `%${query}%` } },
+          { name: { [Op.like]: `%${query}%` } },
+          { description: { [Op.like]: `%${query}%` } },
+          { slug: { [Op.like]: `%${query}%` } },
         ],
         isActive: true,
       },
@@ -261,9 +334,13 @@ export class CategoryService {
     );
   }
 
+  /**
+   * Aggregate category-level statistics (product count, total stock, average price)
+   * @returns Stats array per category
+   */
   async getCategoryStats() {
     if (!Category.sequelize) {
-      throw new Error('Database connection not available');
+      throw new AppError(MESSAGES.DATABASE_ERROR, 500);
     }
 
     const stats = await Category.findAll({
@@ -272,19 +349,19 @@ export class CategoryService {
         'name',
         [
           Category.sequelize.literal(
-            '(SELECT COUNT(*) FROM "products" WHERE "products"."categoryId" = "Category"."id")'
+            '(SELECT COUNT(*) FROM `product` WHERE `product`.`categoryId` = `Category`.`id`)'
           ),
           'productCount',
         ],
         [
           Category.sequelize.literal(
-            '(SELECT COALESCE(SUM("products"."stock"), 0) FROM "products" WHERE "products"."categoryId" = "Category"."id")'
+            '(SELECT COALESCE(SUM(`product`.`stock`), 0) FROM `product` WHERE `product`.`categoryId` = `Category`.`id`)'
           ),
           'totalStock',
         ],
         [
           Category.sequelize.literal(
-            '(SELECT COALESCE(AVG("products"."price"), 0) FROM "products" WHERE "products"."categoryId" = "Category"."id")'
+            '(SELECT COALESCE(AVG(`product`.`price`), 0) FROM `product` WHERE `product`.`categoryId` = `Category`.`id`)'
           ),
           'averagePrice',
         ],

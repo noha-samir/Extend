@@ -33,7 +33,13 @@ export const listCategoriesQuerySchema = Joi.object({
   // Date range filtering
   startDate: Joi.date().iso().optional(),
   endDate: Joi.date().iso().min(Joi.ref('startDate')).optional(),
-}).strict();
+})
+  .prefs({ convert: true })
+  .rename('search', 'q', {
+    ignoreUndefined: true,
+    multiple: false,
+    override: true,
+  });
 
 // Admin validation schemas
 export const createCategorySchema = Joi.object({

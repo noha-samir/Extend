@@ -8,7 +8,11 @@ import orderRoutes from './modules/orders/orders.routes';
 import userRoutes from './modules/users/users.routes';
 import productRoutes from './modules/products/products.routes';
 import authRoutes from './modules/auth/auth.routes';
+import categoryRoutes from './modules/categories/categories.routes';
 import { standardResponseMiddleware } from './middleware/standard-response';
+import { responseLogger } from './middleware/response-logger';
+import { logger } from './config/logger';
+import { errorHandler } from './middleware/error-handler';
 
 const app = express();
 
@@ -30,6 +34,9 @@ app.use(compression());
 
 // Standardize all JSON responses
 app.use(standardResponseMiddleware);
+
+// Log only 4xx and 5xx responses
+app.use(responseLogger);
 
 // Swagger documentation
 app.use(
@@ -74,16 +81,14 @@ app.use('/api/v1', orderRoutes);
 app.use('/api/v1', userRoutes);
 app.use('/api/v1', productRoutes);
 app.use('/api/v1', authRoutes);
+app.use('/api/v1', categoryRoutes);
 
 // 404 handler
 app.use('*', (req, res) => {
   res.status(404).json({ message: 'Route not found', data: {} });
 });
 
-// Error handler
-app.use((err: any, req: express.Request, res: express.Response) => {
-  console.error(err.stack);
-  res.status(500).json({ message: 'Internal server error', data: {} });
-});
+// Centralized error handler (must be last)
+app.use(errorHandler);
 
 export default app;

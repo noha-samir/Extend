@@ -1,11 +1,17 @@
-import { Response } from 'express';
+import { Response, NextFunction } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import categoryService from './categories.service';
 import { MESSAGES } from '../../constants/messages';
 import { ValidatedRequest } from '../../middleware/validation';
 
 export class CategoryController {
-  async create(req: ValidatedRequest, res: Response) {
+  /**
+   * Create a new category
+   * @param req - Validated request containing category body
+   * @param res - Express response
+   * @returns 201 with created category or 400/500 on error
+   */
+  async create(req: ValidatedRequest, res: Response, next: NextFunction) {
     try {
       const body = (req as any).body || {};
       // Basic validation per tests
@@ -20,75 +26,67 @@ export class CategoryController {
       if (errors.length > 0) {
         return res
           .status(StatusCodes.BAD_REQUEST)
-          .json({ message: 'Validation error', errors });
+          .json({ message: MESSAGES.VALIDATION_ERROR, errors });
       }
 
       const category = await categoryService.createNewCategory(body);
       return res.status(StatusCodes.CREATED).json(category);
     } catch (error) {
-      if (error instanceof Error) {
-        return res
-          .status(StatusCodes.BAD_REQUEST)
-          .json({ message: error.message });
-      } else {
-        return res
-          .status(StatusCodes.INTERNAL_SERVER_ERROR)
-          .json({ message: MESSAGES.SERVER_ERROR });
-      }
+      return next(error as any);
     }
   }
 
-  async get(req: ValidatedRequest, res: Response) {
+  /**
+   * Get a category by ID
+   * @param req - Request with `params.id`
+   * @param res - Express response
+   * @returns 200 with category, 400 if invalid, 404 if not found
+   */
+  async get(req: ValidatedRequest, res: Response, next: NextFunction) {
     try {
       const id = (req as any).params?.id;
       if (!id) {
         return res
           .status(StatusCodes.BAD_REQUEST)
-          .json({ message: 'Category ID is required' });
+          .json({ message: MESSAGES.CATEGORY_ID_REQUIRED });
       }
 
       const category = await categoryService.getCategoryById(id);
       return res.status(StatusCodes.OK).json(category);
     } catch (error) {
-      if (error instanceof Error) {
-        const status =
-          error.message === 'Category not found'
-            ? StatusCodes.NOT_FOUND
-            : StatusCodes.BAD_REQUEST;
-        return res.status(status).json({ message: error.message });
-      } else {
-        return res
-          .status(StatusCodes.INTERNAL_SERVER_ERROR)
-          .json({ message: MESSAGES.SERVER_ERROR });
-      }
+      return next(error as any);
     }
   }
 
-  async getBySlug(req: ValidatedRequest, res: Response) {
+  /**
+   * Get a category by slug
+   * @param req - Request with `params.slug`
+   * @param res - Express response
+   * @returns 200 with category or 404 if not found
+   */
+  async getBySlug(req: ValidatedRequest, res: Response, next: NextFunction) {
     try {
       const slug = (req as any).params?.slug;
       if (!slug) {
         return res
           .status(StatusCodes.BAD_REQUEST)
-          .json({ message: 'Category slug is required' });
+          .json({ message: MESSAGES.CATEGORY_SLUG_REQUIRED });
       }
 
       const category = await categoryService.getCategoryBySlug(slug);
       return res.status(StatusCodes.OK).json(category);
     } catch (error) {
-      if (error instanceof Error) {
-        return res
-          .status(StatusCodes.NOT_FOUND)
-          .json({ message: error.message });
-      } else {
-        return res
-          .status(StatusCodes.INTERNAL_SERVER_ERROR)
-          .json({ message: MESSAGES.SERVER_ERROR });
-      }
+      return next(error as any);
     }
   }
 
-  async list(req: ValidatedRequest, res: Response) {
+  /**
+   * List categories with enhanced pagination and optional filtering/search
+   * @param req - Request with pagination query params
+   * @param res - Express response
+   * @returns 200 with paginated categories or 400/500 on error
+   */
+  async list(req: ValidatedRequest, res: Response, next: NextFunction) {
     try {
       // Validate basic query constraints per tests
       const { page, limit, sortOrder } = (req as any).query || {};
@@ -102,73 +100,66 @@ export class CategoryController {
       if (errors.length > 0) {
         return res
           .status(StatusCodes.BAD_REQUEST)
-          .json({ message: 'Validation error', errors });
+          .json({ message: MESSAGES.VALIDATION_ERROR, errors });
       }
 
       const result =
         await categoryService.getAllCategoriesWithEnhancedPagination(req);
       return res.status(StatusCodes.OK).json(result);
     } catch (error) {
-      if (error instanceof Error) {
-        return res
-          .status(StatusCodes.BAD_REQUEST)
-          .json({ message: error.message });
-      } else {
-        return res
-          .status(StatusCodes.INTERNAL_SERVER_ERROR)
-          .json({ message: MESSAGES.SERVER_ERROR });
-      }
+      return next(error as any);
     }
   }
 
-  async listActive(req: ValidatedRequest, res: Response) {
+  /**
+   * List active categories only
+   * @param req - Express request
+   * @param res - Express response
+   * @returns 200 with active categories
+   */
+  async listActive(req: ValidatedRequest, res: Response, next: NextFunction) {
     try {
       const categories = await categoryService.getActiveCategories();
       return res.status(StatusCodes.OK).json(categories);
     } catch (error) {
-      if (error instanceof Error) {
-        return res
-          .status(StatusCodes.BAD_REQUEST)
-          .json({ message: error.message });
-      } else {
-        return res
-          .status(StatusCodes.INTERNAL_SERVER_ERROR)
-          .json({ message: MESSAGES.SERVER_ERROR });
-      }
+      return next(error as any);
     }
   }
 
-  async search(req: ValidatedRequest, res: Response) {
+  /**
+   * Search categories by name, description, or slug
+   * @param req - Request with query `q`
+   * @param res - Express response
+   * @returns 200 with paginated search results
+   */
+  async search(req: ValidatedRequest, res: Response, next: NextFunction) {
     try {
-      const { q } = (req as any).query || {};
-      if (!q || String(q).trim() === '') {
+      const q = String((req as any).query?.q || '').trim();
+      if (!q) {
         return res
           .status(StatusCodes.BAD_REQUEST)
           .json({ message: 'Search query is required' });
       }
 
-      const result = await categoryService.getCategoriesBySearch(q, req);
+      const result = await categoryService.getCategoriesBySearch(q, req as any);
       return res.status(StatusCodes.OK).json(result);
     } catch (error) {
-      if (error instanceof Error) {
-        return res
-          .status(StatusCodes.BAD_REQUEST)
-          .json({ message: error.message });
-      } else {
-        return res
-          .status(StatusCodes.INTERNAL_SERVER_ERROR)
-          .json({ message: MESSAGES.SERVER_ERROR });
-      }
+      return next(error as any);
     }
   }
-
-  async update(req: ValidatedRequest, res: Response) {
+  /**
+   * Update a category by ID
+   * @param req - Request with `params.id` and body
+   * @param res - Express response
+   * @returns 200 with updated category or error
+   */
+  async update(req: ValidatedRequest, res: Response, next: NextFunction) {
     try {
       const id = (req as any).params?.id;
       if (!id) {
         return res
           .status(StatusCodes.BAD_REQUEST)
-          .json({ message: 'Category ID is required' });
+          .json({ message: MESSAGES.CATEGORY_ID_REQUIRED });
       }
       const validatedData = (req as any).body || {};
       const errors: string[] = [];
@@ -178,7 +169,7 @@ export class CategoryController {
       if (errors.length > 0) {
         return res
           .status(StatusCodes.BAD_REQUEST)
-          .json({ message: 'Validation error', errors });
+          .json({ message: MESSAGES.VALIDATION_ERROR, errors });
       }
 
       const category = await categoryService.updateCategoryById(
@@ -187,48 +178,39 @@ export class CategoryController {
       );
       return res.status(StatusCodes.OK).json(category);
     } catch (error) {
-      if (error instanceof Error) {
-        return res
-          .status(StatusCodes.BAD_REQUEST)
-          .json({ message: error.message });
-      } else {
-        return res
-          .status(StatusCodes.INTERNAL_SERVER_ERROR)
-          .json({ message: MESSAGES.SERVER_ERROR });
-      }
+      return next(error as any);
     }
   }
 
-  async softDelete(req: ValidatedRequest, res: Response) {
+  /**
+   * Soft delete a category by ID
+   * @param req - Request with `params.id`
+   * @param res - Express response
+   * @returns 200 with delete confirmation or error
+   */
+  async softDelete(req: ValidatedRequest, res: Response, next: NextFunction) {
     try {
       const id = (req as any).params?.id;
       if (!id) {
         return res
           .status(StatusCodes.BAD_REQUEST)
-          .json({ message: 'Category ID is required' });
+          .json({ message: MESSAGES.CATEGORY_ID_REQUIRED });
       }
 
       const result = await categoryService.softDeleteCategoryById(id);
       return res.status(StatusCodes.OK).json(result);
     } catch (error) {
-      if (error instanceof Error) {
-        if (error.message === 'Category not found') {
-          return res
-            .status(StatusCodes.NOT_FOUND)
-            .json({ message: error.message });
-        }
-        return res
-          .status(StatusCodes.BAD_REQUEST)
-          .json({ message: error.message });
-      } else {
-        return res
-          .status(StatusCodes.INTERNAL_SERVER_ERROR)
-          .json({ message: MESSAGES.SERVER_ERROR });
-      }
+      return next(error as any);
     }
   }
 
-  async restore(req: ValidatedRequest, res: Response) {
+  /**
+   * Restore a soft-deleted category by ID
+   * @param req - Request with `params.id`
+   * @param res - Express response
+   * @returns 200 with restored category or error
+   */
+  async restore(req: ValidatedRequest, res: Response, next: NextFunction) {
     try {
       const id = (req as any).params?.id;
       if (!id) {
@@ -240,15 +222,7 @@ export class CategoryController {
       const category = await categoryService.restoreDeletedCategoryById(id);
       return res.status(StatusCodes.OK).json(category);
     } catch (error) {
-      if (error instanceof Error) {
-        return res
-          .status(StatusCodes.BAD_REQUEST)
-          .json({ message: error.message });
-      } else {
-        return res
-          .status(StatusCodes.INTERNAL_SERVER_ERROR)
-          .json({ message: MESSAGES.SERVER_ERROR });
-      }
+      return next(error as any);
     }
   }
 }

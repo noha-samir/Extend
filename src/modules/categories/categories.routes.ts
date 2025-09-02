@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import categoryController from './categories.controller';
+import { auth } from '../../middleware/auth';
+import { requireRole } from '../../middleware/rbac';
 import { enhancedPaginationMiddleware } from '../../middleware/enhanced-pagination';
 import {
   validateBody,
@@ -96,39 +98,23 @@ const router = Router();
 
 /**
  * @swagger
- * /categories/active:
+ * /api/v1/categories:
  *   get:
- *     summary: Get all active categories
- *     description: Retrieve a list of all active categories ordered by sort order and name
- *     tags: [Categories - Client]
- *     responses:
- *       200:
- *         description: List of active categories
- *         content:
- *           application/json:
- *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/Category'
- */
-router.get('/categories/active', categoryController.listActive);
-
-/**
- * @swagger
- * /categories/search:
- *   get:
- *     summary: Search categories with pagination, sorting, and filtering
- *     description: Search categories with pagination, sorting, and filtering
+ *     summary: List categories with dynamic filtering, pagination, and sorting
+ *     description: Use query params to filter by name, slug, isActive, and full-text search via q. Supports pagination and sorting.
  *     tags: [Categories - Client]
  *     parameters:
- *       - $ref: '#/components/parameters/SearchQuery'
  *       - $ref: '#/components/parameters/PaginationQuery'
  *       - $ref: '#/components/parameters/LimitQuery'
  *       - $ref: '#/components/parameters/SortByQuery'
  *       - $ref: '#/components/parameters/SortOrderQuery'
+ *       - $ref: '#/components/parameters/CategoryFilters'
+ *       - $ref: '#/components/parameters/CategorySlugFilter'
+ *       - $ref: '#/components/parameters/CategoryActiveFilter'
+ *       - $ref: '#/components/parameters/SearchQuery'
  *     responses:
  *       200:
- *         description: Paginated search results
+ *         description: Paginated list of categories
  *         content:
  *           application/json:
  *             schema:
@@ -141,11 +127,15 @@ router.get('/categories/active', categoryController.listActive);
  *               $ref: '#/components/schemas/Error'
  */
 router.get(
-  '/categories/search',
+  '/categories',
   validateQuery(listCategoriesQuerySchema),
   enhancedPaginationMiddleware,
-  categoryController.search
+  categoryController.list
 );
+
+// Removed legacy: /categories/active. Use /categories?isActive=true
+
+// Removed legacy: /categories/search. Use /categories?q=...
 
 /**
  * @swagger
@@ -208,6 +198,8 @@ router.get(
  */
 router.get(
   '/admin/categories',
+  auth(true),
+  requireRole('admin'),
   validateQuery(listCategoriesQuerySchema),
   enhancedPaginationMiddleware,
   categoryController.list
@@ -265,6 +257,8 @@ router.get(
  */
 router.post(
   '/admin/categories',
+  auth(true),
+  requireRole('admin'),
   validateBody(createCategorySchema),
   categoryController.create
 );
@@ -294,6 +288,8 @@ router.post(
  */
 router.get(
   '/admin/categories/:id',
+  auth(true),
+  requireRole('admin'),
   validateParams(categoryIdParamSchema),
   categoryController.get
 );
@@ -354,6 +350,8 @@ router.get(
  */
 router.put(
   '/admin/categories/:id',
+  auth(true),
+  requireRole('admin'),
   validateParams(categoryIdParamSchema),
   validateBody(updateCategorySchema),
   categoryController.update
@@ -393,6 +391,8 @@ router.put(
  */
 router.delete(
   '/admin/categories/:id',
+  auth(true),
+  requireRole('admin'),
   validateParams(categoryIdParamSchema),
   categoryController.softDelete
 );
@@ -428,6 +428,8 @@ router.delete(
  */
 router.patch(
   '/admin/categories/:id/restore',
+  auth(true),
+  requireRole('admin'),
   validateParams(categoryIdParamSchema),
   categoryController.restore
 );

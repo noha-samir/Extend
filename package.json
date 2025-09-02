@@ -7,7 +7,7 @@
     "clean": "rimraf dist coverage postman/collection.json",
     "build": "tsc",
     "start": "node dist/server.js",
-    "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
+    "dev": "nodemon --watch src --ext ts,js --exec node -r ts-node/register/transpile-only -r tsconfig-paths/register src/server.ts",
     "test": "jest --runInBand",
     "test:watch": "jest --watch",
     "test:ci": "jest --ci --coverage",

@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { MESSAGES } from '../constants/messages';
 import { Schema } from 'joi';
 import { StatusCodes } from 'http-status-codes';
 
@@ -15,7 +16,7 @@ export const validateBody = (schema: Schema) => {
   return (req: ValidatedRequest, res: Response, next: NextFunction) => {
     const { error, value } = schema.validate(req.body, {
       abortEarly: false,
-      stripUnknown: true,
+      stripUnknown: false,
       allowUnknown: false,
       convert: true,
     });
@@ -27,10 +28,15 @@ export const validateBody = (schema: Schema) => {
         value: detail.context?.value,
       }));
 
+      try {
+        (res as any).locals = (res as any).locals || {};
+        (res as any).locals.validationErrors = errorDetails;
+      } catch {}
+
       res.status(StatusCodes.BAD_REQUEST).json({
         success: false,
-        message: 'Validation failed',
-        errors: errorDetails,
+        message: MESSAGES.VALIDATION_ERROR,
+        data: { errors: errorDetails },
       });
       return;
     }
@@ -49,7 +55,7 @@ export const validateQuery = (schema: Schema) => {
   return (req: ValidatedRequest, res: Response, next: NextFunction) => {
     const { error, value } = schema.validate(req.query, {
       abortEarly: false,
-      stripUnknown: true,
+      stripUnknown: false,
       allowUnknown: false,
       convert: true,
     });
@@ -61,10 +67,15 @@ export const validateQuery = (schema: Schema) => {
         value: detail.context?.value,
       }));
 
+      try {
+        (res as any).locals = (res as any).locals || {};
+        (res as any).locals.validationErrors = errorDetails;
+      } catch {}
+
       res.status(StatusCodes.BAD_REQUEST).json({
         success: false,
-        message: 'Validation failed',
-        errors: errorDetails,
+        message: MESSAGES.VALIDATION_ERROR,
+        data: { errors: errorDetails },
       });
       return;
     }
@@ -83,7 +94,7 @@ export const validateParams = (schema: Schema) => {
   return (req: ValidatedRequest, res: Response, next: NextFunction) => {
     const { error, value } = schema.validate(req.params, {
       abortEarly: false,
-      stripUnknown: true,
+      stripUnknown: false,
       allowUnknown: false,
       convert: true,
     });
@@ -95,10 +106,15 @@ export const validateParams = (schema: Schema) => {
         value: detail.context?.value,
       }));
 
+      try {
+        (res as any).locals = (res as any).locals || {};
+        (res as any).locals.validationErrors = errorDetails;
+      } catch {}
+
       res.status(StatusCodes.BAD_REQUEST).json({
         success: false,
-        message: 'Validation failed',
-        errors: errorDetails,
+        message: MESSAGES.VALIDATION_ERROR,
+        data: { errors: errorDetails },
       });
       return;
     }
@@ -125,7 +141,7 @@ export const validateRequest = (options: {
     if (options.body) {
       const { error, value } = options.body.validate(req.body, {
         abortEarly: false,
-        stripUnknown: true,
+        stripUnknown: false,
         allowUnknown: false,
         convert: true,
       });
@@ -148,7 +164,7 @@ export const validateRequest = (options: {
     if (options.query) {
       const { error, value } = options.query.validate(req.query, {
         abortEarly: false,
-        stripUnknown: true,
+        stripUnknown: false,
         allowUnknown: false,
         convert: true,
       });
@@ -171,7 +187,7 @@ export const validateRequest = (options: {
     if (options.params) {
       const { error, value } = options.params.validate(req.params, {
         abortEarly: false,
-        stripUnknown: true,
+        stripUnknown: false,
         allowUnknown: false,
         convert: true,
       });
@@ -191,10 +207,15 @@ export const validateRequest = (options: {
     }
 
     if (errors.length > 0) {
+      try {
+        (res as any).locals = (res as any).locals || {};
+        (res as any).locals.validationErrors = errors;
+      } catch {}
+
       res.status(StatusCodes.BAD_REQUEST).json({
         success: false,
-        message: 'Validation failed',
-        errors,
+        message: MESSAGES.VALIDATION_ERROR,
+        data: { errors },
       });
       return;
     }

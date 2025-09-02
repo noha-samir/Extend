@@ -107,7 +107,13 @@ export const listOrdersQuerySchema = Joi.object({
   sortOrder: Joi.string().valid('asc', 'desc').default('desc'),
   startDate: Joi.date().iso().optional(),
   endDate: Joi.date().iso().min(Joi.ref('startDate')).optional(),
-}).strict();
+})
+  .prefs({ convert: true })
+  .rename('search', 'q', {
+    ignoreUndefined: true,
+    multiple: false,
+    override: true,
+  });
 
 // Parameter validation schemas
 export const orderIdParamSchema = Joi.object({

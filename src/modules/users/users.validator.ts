@@ -112,7 +112,13 @@ export const listUsersQuerySchema = Joi.object({
     .default('createdAt'),
   sortOrder: Joi.string().valid('asc', 'desc').default('desc'),
   q: Joi.string().min(1).max(100).optional(), // Search query
-}).strict();
+})
+  .prefs({ convert: true })
+  .rename('search', 'q', {
+    ignoreUndefined: true,
+    multiple: false,
+    override: true,
+  });
 
 // Parameter validation schemas
 export const userIdParamSchema = Joi.object({

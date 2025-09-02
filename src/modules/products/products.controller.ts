@@ -1,11 +1,17 @@
-import { Response } from 'express';
+import { Response, NextFunction } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import productService from './products.service';
 import { MESSAGES } from '../../constants/messages';
 import { ValidatedRequest } from '../../middleware/validation';
 
 export class ProductController {
-  async list(req: ValidatedRequest, res: Response) {
+  /**
+   * List products with pagination and filters
+   * @param req - Request with pagination/filter query
+   * @param res - Express response
+   * @returns 200 with paginated products or error
+   */
+  async list(req: ValidatedRequest, res: Response, next: NextFunction) {
     try {
       const result = await productService.getAllProductsWithPagination(req);
       return res.status(StatusCodes.OK).json({
@@ -15,23 +21,17 @@ export class ProductController {
         pagination: result.pagination,
       });
     } catch (error) {
-      if (error instanceof Error) {
-        return res.status(StatusCodes.BAD_REQUEST).json({
-          success: false,
-          message: MESSAGES.VALIDATION_ERROR,
-          error: error.message,
-        });
-      } else {
-        return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-          success: false,
-          message: MESSAGES.SERVER_ERROR,
-          error: 'Failed to retrieve products',
-        });
-      }
+      return next(error as any);
     }
   }
 
-  async listAll(req: ValidatedRequest, res: Response) {
+  /**
+   * List all products (alias of list)
+   * @param req - Request with pagination/filter query
+   * @param res - Express response
+   * @returns 200 with paginated products
+   */
+  async listAll(req: ValidatedRequest, res: Response, next: NextFunction) {
     try {
       const result = await productService.getAllProductsWithPagination(req);
       return res.status(StatusCodes.OK).json({
@@ -41,30 +41,24 @@ export class ProductController {
         pagination: result.pagination,
       });
     } catch (error) {
-      if (error instanceof Error) {
-        return res.status(StatusCodes.BAD_REQUEST).json({
-          success: false,
-          message: MESSAGES.VALIDATION_ERROR,
-          error: error.message,
-        });
-      } else {
-        return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-          success: false,
-          message: MESSAGES.SERVER_ERROR,
-          error: 'Failed to retrieve products',
-        });
-      }
+      return next(error as any);
     }
   }
 
-  async get(req: ValidatedRequest, res: Response) {
+  /**
+   * Get product by ID
+   * @param req - Request with `params.id`
+   * @param res - Express response
+   * @returns 200 with product, 404 if not found
+   */
+  async get(req: ValidatedRequest, res: Response, next: NextFunction) {
     try {
       const id = (req as any).params?.id;
       if (!id) {
         return res.status(StatusCodes.BAD_REQUEST).json({
           success: false,
           message: MESSAGES.BAD_REQUEST,
-          error: 'Product ID is required',
+          error: MESSAGES.PRODUCT_ID_REQUIRED,
         });
       }
 
@@ -75,38 +69,25 @@ export class ProductController {
         data: product,
       });
     } catch (error) {
-      if (error instanceof Error) {
-        if (error.message === 'Product not found') {
-          return res.status(StatusCodes.NOT_FOUND).json({
-            success: false,
-            message: MESSAGES.PRODUCT_NOT_FOUND,
-            error: error.message,
-          });
-        }
-        return res.status(StatusCodes.BAD_REQUEST).json({
-          success: false,
-          message: MESSAGES.BAD_REQUEST,
-          error: error.message,
-        });
-      } else {
-        return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-          success: false,
-          message: MESSAGES.SERVER_ERROR,
-          error: 'Failed to retrieve product',
-        });
-      }
+      return next(error as any);
     }
   }
 
-  async create(req: ValidatedRequest, res: Response) {
+  /**
+   * Create a new product
+   * @param req - Request with product body
+   * @param res - Express response
+   * @returns 201 with created product or error
+   */
+  async create(req: ValidatedRequest, res: Response, next: NextFunction) {
     try {
       const validatedData = (req as any).body || {};
       // Minimal validation: require name and price
       if (!validatedData.name || typeof validatedData.price === 'undefined') {
         return res.status(StatusCodes.BAD_REQUEST).json({
           success: false,
-          message: MESSAGES.BAD_REQUEST,
-          error: 'Validation error',
+          message: MESSAGES.VALIDATION_ERROR,
+          error: MESSAGES.REQUIRED_FIELD,
         });
       }
 
@@ -117,30 +98,24 @@ export class ProductController {
         data: product,
       });
     } catch (error) {
-      if (error instanceof Error) {
-        return res.status(StatusCodes.BAD_REQUEST).json({
-          success: false,
-          message: MESSAGES.BAD_REQUEST,
-          error: error.message,
-        });
-      } else {
-        return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-          success: false,
-          message: MESSAGES.SERVER_ERROR,
-          error: 'Failed to create product',
-        });
-      }
+      return next(error as any);
     }
   }
 
-  async update(req: ValidatedRequest, res: Response) {
+  /**
+   * Update product by ID
+   * @param req - Request with `params.id` and update body
+   * @param res - Express response
+   * @returns 200 with updated product or error
+   */
+  async update(req: ValidatedRequest, res: Response, next: NextFunction) {
     try {
       const id = (req as any).params?.id;
       if (!id) {
         return res.status(StatusCodes.BAD_REQUEST).json({
           success: false,
           message: MESSAGES.BAD_REQUEST,
-          error: 'Product ID is required',
+          error: MESSAGES.PRODUCT_ID_REQUIRED,
         });
       }
       const validatedData = (req as any).body || {};
@@ -152,37 +127,24 @@ export class ProductController {
         data: product,
       });
     } catch (error) {
-      if (error instanceof Error) {
-        if (error.message === 'Product not found') {
-          return res.status(StatusCodes.NOT_FOUND).json({
-            success: false,
-            message: MESSAGES.PRODUCT_NOT_FOUND,
-            error: error.message,
-          });
-        }
-        return res.status(StatusCodes.BAD_REQUEST).json({
-          success: false,
-          message: MESSAGES.BAD_REQUEST,
-          error: error.message,
-        });
-      } else {
-        return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-          success: false,
-          message: MESSAGES.SERVER_ERROR,
-          error: 'Failed to update product',
-        });
-      }
+      return next(error as any);
     }
   }
 
-  async delete(req: ValidatedRequest, res: Response) {
+  /**
+   * Soft delete product by ID
+   * @param req - Request with `params.id`
+   * @param res - Express response
+   * @returns 200 on success or error
+   */
+  async delete(req: ValidatedRequest, res: Response, next: NextFunction) {
     try {
       const id = (req as any).params?.id;
       if (!id) {
         return res.status(StatusCodes.BAD_REQUEST).json({
           success: false,
           message: MESSAGES.BAD_REQUEST,
-          error: 'Product ID is required',
+          error: MESSAGES.PRODUCT_ID_REQUIRED,
         });
       }
 
@@ -192,26 +154,7 @@ export class ProductController {
         message: MESSAGES.PRODUCT_DELETED,
       });
     } catch (error) {
-      if (error instanceof Error) {
-        if (error.message === 'Product not found') {
-          return res.status(StatusCodes.NOT_FOUND).json({
-            success: false,
-            message: MESSAGES.PRODUCT_NOT_FOUND,
-            error: error.message,
-          });
-        }
-        return res.status(StatusCodes.BAD_REQUEST).json({
-          success: false,
-          message: MESSAGES.BAD_REQUEST,
-          error: error.message,
-        });
-      } else {
-        return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-          success: false,
-          message: MESSAGES.SERVER_ERROR,
-          error: 'Failed to delete product',
-        });
-      }
+      return next(error as any);
     }
   }
 }

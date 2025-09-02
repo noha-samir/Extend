@@ -1,4 +1,4 @@
-import { Response } from 'express';
+import { Response, NextFunction } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
@@ -7,7 +7,13 @@ import userService from '../users/users.service';
 import { ValidatedRequest } from '../../middleware/validation';
 
 export class AuthController {
-  async login(req: ValidatedRequest, res: Response) {
+  /**
+   * Authenticate user and return JWT
+   * @param req - Request with email and password
+   * @param res - Express response
+   * @returns 200 with token and user or 400/401/500 on error
+   */
+  async login(req: ValidatedRequest, res: Response, next: NextFunction) {
     try {
       const { email, password } = (req as any).body || {};
 
@@ -72,16 +78,17 @@ export class AuthController {
         },
       });
     } catch (error) {
-      console.error('Login error:', error);
-      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-        success: false,
-        message: MESSAGES.SERVER_ERROR,
-        error: 'Login failed',
-      });
+      return next(error as any);
     }
   }
 
-  async register(req: ValidatedRequest, res: Response) {
+  /**
+   * Register a new user account
+   * @param req - Request with registration body
+   * @param res - Express response
+   * @returns 201 with created user or error
+   */
+  async register(req: ValidatedRequest, res: Response, next: NextFunction) {
     try {
       const validatedData = (req as any).body || {};
 
@@ -130,16 +137,17 @@ export class AuthController {
         data: userWithoutPassword,
       });
     } catch (error) {
-      console.error('Registration error:', error);
-      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-        success: false,
-        message: MESSAGES.SERVER_ERROR,
-        error: 'Registration failed',
-      });
+      return next(error as any);
     }
   }
 
-  async getProfile(req: ValidatedRequest, res: Response) {
+  /**
+   * Get authenticated user's profile
+   * @param req - Request with user context
+   * @param res - Express response
+   * @returns 200 with user profile or error
+   */
+  async getProfile(req: ValidatedRequest, res: Response, next: NextFunction) {
     try {
       const userId = req.user?.id;
       if (!userId) {
@@ -169,16 +177,21 @@ export class AuthController {
         data: userWithoutPassword,
       });
     } catch (error) {
-      console.error('Get profile error:', error);
-      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-        success: false,
-        message: MESSAGES.SERVER_ERROR,
-        error: 'Failed to retrieve profile',
-      });
+      return next(error as any);
     }
   }
 
-  async updateProfile(req: ValidatedRequest, res: Response) {
+  /**
+   * Update authenticated user's profile
+   * @param req - Request with user context and update body
+   * @param res - Express response
+   * @returns 200 with updated profile or error
+   */
+  async updateProfile(
+    req: ValidatedRequest,
+    res: Response,
+    next: NextFunction
+  ) {
     try {
       const userId = req.user?.id;
       if (!userId) {
@@ -225,32 +238,34 @@ export class AuthController {
         data: userWithoutPassword,
       });
     } catch (error) {
-      console.error('Update profile error:', error);
-      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-        success: false,
-        message: MESSAGES.SERVER_ERROR,
-        error: 'Failed to update profile',
-      });
+      return next(error as any);
     }
   }
 
-  async logout(req: ValidatedRequest, res: Response) {
+  /**
+   * Logout current user
+   * @param req - Express request
+   * @param res - Express response
+   * @returns 200 with logout confirmation
+   */
+  async logout(req: ValidatedRequest, res: Response, next: NextFunction) {
     try {
       return res.status(StatusCodes.OK).json({
         success: true,
         message: MESSAGES.LOGOUT_SUCCESSFUL,
       });
     } catch (error) {
-      console.error('Logout error:', error);
-      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-        success: false,
-        message: MESSAGES.SERVER_ERROR,
-        error: 'Logout failed',
-      });
+      return next(error as any);
     }
   }
 
-  async refreshToken(req: ValidatedRequest, res: Response) {
+  /**
+   * Issue a new access token using a refresh token
+   * @param req - Request with refreshToken
+   * @param res - Express response
+   * @returns 200 with new token or error
+   */
+  async refreshToken(req: ValidatedRequest, res: Response, next: NextFunction) {
     try {
       const { refreshToken } = (req as any).body || {};
       if (!refreshToken) {
@@ -269,12 +284,7 @@ export class AuthController {
         },
       });
     } catch (error) {
-      console.error('Refresh token error:', error);
-      return res.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
-        success: false,
-        message: MESSAGES.SERVER_ERROR,
-        error: 'Token refresh failed',
-      });
+      return next(error as any);
     }
   }
 }
