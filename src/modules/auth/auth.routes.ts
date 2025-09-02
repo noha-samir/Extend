@@ -1,7 +1,12 @@
 import { Router } from 'express';
 import { auth } from '../../middleware/auth';
-import { requireRole } from '../../middleware/rbac';
+import { validateBody } from '../../middleware/validation';
 import authController from './auth.controller';
+import { loginSchema, refreshTokenSchema } from './auth.validator';
+import {
+  createUserSchema,
+  updateProfileSchema,
+} from '../users/users.validator';
 
 const r = Router();
 
@@ -65,7 +70,12 @@ const r = Router();
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-r.post('/auth/login', auth(false), authController.login);
+r.post(
+  '/auth/login',
+  auth(false),
+  validateBody(loginSchema),
+  authController.login
+);
 
 /**
  * @swagger
@@ -110,7 +120,12 @@ r.post('/auth/login', auth(false), authController.login);
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-r.post('/auth/register', auth(false), authController.register);
+r.post(
+  '/auth/register',
+  auth(false),
+  validateBody(createUserSchema),
+  authController.register
+);
 
 /**
  * @swagger
@@ -207,6 +222,64 @@ r.get('/auth/profile', auth(true), authController.getProfile);
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-r.patch('/auth/profile', auth(true), authController.updateProfile);
+r.patch(
+  '/auth/profile',
+  auth(true),
+  validateBody(updateProfileSchema),
+  authController.updateProfile
+);
+
+/**
+ * @swagger
+ * /api/v1/auth/refresh:
+ *   post:
+ *     summary: Refresh access token
+ *     description: Request a new access token using a refresh token
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - refreshToken
+ *             properties:
+ *               refreshToken:
+ *                 type: string
+ *                 minLength: 10
+ *                 example: "some-refresh-token"
+ *     responses:
+ *       200:
+ *         description: Token refreshed successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: "Token refreshed"
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     token:
+ *                       type: string
+ *       400:
+ *         description: Bad request - validation error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+r.post(
+  '/auth/refresh',
+  auth(false),
+  validateBody(refreshTokenSchema),
+  authController.refreshToken
+);
 
 export default r;

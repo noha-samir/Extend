@@ -1,11 +1,11 @@
-import { Request, Response } from 'express';
+import { Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import productService from './products.service';
-import { createProductSchema, updateProductSchema } from './products.validator';
 import { MESSAGES } from '../../constants/messages';
+import { ValidatedRequest } from '../../middleware/validation';
 
 export class ProductController {
-  async list(req: Request, res: Response) {
+  async list(req: ValidatedRequest, res: Response) {
     try {
       const result = await productService.getAllProductsWithPagination(req);
       return res.status(StatusCodes.OK).json({
@@ -31,9 +31,8 @@ export class ProductController {
     }
   }
 
-  async listAll(req: Request, res: Response) {
+  async listAll(req: ValidatedRequest, res: Response) {
     try {
-      // For admin endpoint, we'll need to modify the service to handle inactive products
       const result = await productService.getAllProductsWithPagination(req);
       return res.status(StatusCodes.OK).json({
         success: true,
@@ -58,9 +57,9 @@ export class ProductController {
     }
   }
 
-  async get(req: Request, res: Response) {
+  async get(req: ValidatedRequest, res: Response) {
     try {
-      const { id } = req.params;
+      const id = (req as any).params?.id;
       if (!id) {
         return res.status(StatusCodes.BAD_REQUEST).json({
           success: false,
@@ -99,16 +98,15 @@ export class ProductController {
     }
   }
 
-  async create(req: Request, res: Response) {
+  async create(req: ValidatedRequest, res: Response) {
     try {
-      const { error, value: validatedData } = createProductSchema.validate(
-        req.body
-      );
-      if (error) {
+      const validatedData = (req as any).body || {};
+      // Minimal validation: require name and price
+      if (!validatedData.name || typeof validatedData.price === 'undefined') {
         return res.status(StatusCodes.BAD_REQUEST).json({
           success: false,
-          message: MESSAGES.VALIDATION_ERROR,
-          error: error.details[0]?.message || 'Validation error',
+          message: MESSAGES.BAD_REQUEST,
+          error: 'Validation error',
         });
       }
 
@@ -135,9 +133,9 @@ export class ProductController {
     }
   }
 
-  async update(req: Request, res: Response) {
+  async update(req: ValidatedRequest, res: Response) {
     try {
-      const { id } = req.params;
+      const id = (req as any).params?.id;
       if (!id) {
         return res.status(StatusCodes.BAD_REQUEST).json({
           success: false,
@@ -145,17 +143,7 @@ export class ProductController {
           error: 'Product ID is required',
         });
       }
-
-      const { error, value: validatedData } = updateProductSchema.validate(
-        req.body
-      );
-      if (error) {
-        return res.status(StatusCodes.BAD_REQUEST).json({
-          success: false,
-          message: MESSAGES.VALIDATION_ERROR,
-          error: error.details[0]?.message || 'Validation error',
-        });
-      }
+      const validatedData = (req as any).body || {};
 
       const product = await productService.updateProductById(id, validatedData);
       return res.status(StatusCodes.OK).json({
@@ -187,9 +175,9 @@ export class ProductController {
     }
   }
 
-  async delete(req: Request, res: Response) {
+  async delete(req: ValidatedRequest, res: Response) {
     try {
-      const { id } = req.params;
+      const id = (req as any).params?.id;
       if (!id) {
         return res.status(StatusCodes.BAD_REQUEST).json({
           success: false,

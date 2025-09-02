@@ -2,7 +2,18 @@ import { Router } from 'express';
 import { enhancedPaginationMiddleware } from '../../middleware/enhanced-pagination';
 import { authenticate } from '../../middleware/auth';
 import { authorize } from '../../middleware/rbac';
+import {
+  validateBody,
+  validateParams,
+  validateQuery,
+} from '../../middleware/validation';
 import productController from './products.controller';
+import {
+  createProductSchema,
+  updateProductSchema,
+  productIdParamSchema,
+  listProductsQuerySchema,
+} from './products.validator';
 
 const r = Router();
 
@@ -81,6 +92,7 @@ r.get(
   '/products',
   authenticate,
   authorize(['client', 'admin']),
+  validateQuery(listProductsQuerySchema),
   enhancedPaginationMiddleware,
   productController.list
 );
@@ -132,6 +144,7 @@ r.get(
   '/products/:id',
   authenticate,
   authorize(['client', 'admin']),
+  validateParams(productIdParamSchema),
   productController.get
 );
 
@@ -194,6 +207,7 @@ r.post(
   '/products',
   authenticate,
   authorize(['admin']),
+  validateBody(createProductSchema),
   productController.create
 );
 
@@ -262,6 +276,8 @@ r.put(
   '/products/:id',
   authenticate,
   authorize(['admin']),
+  validateParams(productIdParamSchema),
+  validateBody(updateProductSchema),
   productController.update
 );
 
@@ -319,6 +335,7 @@ r.delete(
   '/products/:id',
   authenticate,
   authorize(['admin']),
+  validateParams(productIdParamSchema),
   productController.delete
 );
 
@@ -386,6 +403,7 @@ r.get(
   '/admin/products',
   authenticate,
   authorize(['admin']),
+  validateQuery(listProductsQuerySchema),
   enhancedPaginationMiddleware,
   productController.listAll
 );

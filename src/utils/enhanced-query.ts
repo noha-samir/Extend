@@ -1,4 +1,4 @@
-import { FindOptions, Op, WhereOptions } from 'sequelize';
+import { Op, WhereOptions } from 'sequelize';
 import { EnhancedPagination } from '../middleware/enhanced-pagination';
 
 export interface QueryOptions {
@@ -40,11 +40,10 @@ export function buildEnhancedListOptions(
   // Apply search across multiple fields if search query is provided
   if (filters && filters.q && searchFields.length > 0) {
     const searchConditions = searchFields.map(field => ({
-      [field]: { [Op.iLike]: `%${filters.q}%` },
-    }));
+      [field]: { [Op.iLike]: `%${String(filters.q)}%` },
+    })) as unknown as WhereOptions[];
 
-    // Add search conditions at the same level as filters
-    (where as any)[Op.or] = searchConditions;
+    Object.assign(where, { [Op.or]: searchConditions } as WhereOptions);
   }
 
   // Build order clause

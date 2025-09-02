@@ -2,7 +2,18 @@ import { Router } from 'express';
 import { enhancedPaginationMiddleware } from '../../middleware/enhanced-pagination';
 import { auth } from '../../middleware/auth';
 import { requireRole } from '../../middleware/rbac';
+import {
+  validateBody,
+  validateParams,
+  validateQuery,
+} from '../../middleware/validation';
 import userController from './users.controller';
+import {
+  createUserSchema,
+  updateUserSchema,
+  userIdParamSchema,
+  listUsersQuerySchema,
+} from './users.validator';
 
 const r = Router();
 
@@ -60,7 +71,13 @@ const r = Router();
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-r.post('/admin/users', auth(true), requireRole('admin'), userController.create);
+r.post(
+  '/admin/users',
+  auth(true),
+  requireRole('admin'),
+  validateBody(createUserSchema),
+  userController.create
+);
 
 /**
  * @swagger
@@ -137,6 +154,7 @@ r.get(
   '/admin/users',
   auth(true),
   requireRole('admin'),
+  validateQuery(listUsersQuerySchema),
   enhancedPaginationMiddleware,
   userController.list
 );
@@ -190,7 +208,13 @@ r.get(
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-r.get('/admin/users/:id', auth(true), requireRole('admin'), userController.get);
+r.get(
+  '/admin/users/:id',
+  auth(true),
+  requireRole('admin'),
+  validateParams(userIdParamSchema),
+  userController.get
+);
 
 /**
  * @swagger
@@ -262,6 +286,8 @@ r.patch(
   '/admin/users/:id',
   auth(true),
   requireRole('admin'),
+  validateParams(userIdParamSchema),
+  validateBody(updateUserSchema),
   userController.update
 );
 
@@ -319,6 +345,7 @@ r.delete(
   '/admin/users/:id',
   auth(true),
   requireRole('admin'),
+  validateParams(userIdParamSchema),
   userController.softDelete
 );
 
@@ -375,6 +402,7 @@ r.post(
   '/admin/users/:id/restore',
   auth(true),
   requireRole('admin'),
+  validateParams(userIdParamSchema),
   userController.restore
 );
 

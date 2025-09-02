@@ -1,5 +1,5 @@
 import { Request } from 'express';
-import { Op, Transaction } from 'sequelize';
+import { Op } from 'sequelize';
 import Order, { OrderStatus } from '../../database/models/Order';
 import OrderItem from '../../database/models/OrderItem';
 import Product from '../../database/models/Product';

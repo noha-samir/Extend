@@ -2,7 +2,20 @@ import { Router } from 'express';
 import { enhancedPaginationMiddleware } from '../../middleware/enhanced-pagination';
 import { auth } from '../../middleware/auth';
 import { requireRole } from '../../middleware/rbac';
+import {
+  validateBody,
+  validateParams,
+  validateQuery,
+} from '../../middleware/validation';
 import orderController from './orders.controller';
+import {
+  createOrderClientSchema,
+  updateOrderClientSchema,
+  createOrderAdminSchema,
+  updateOrderAdminSchema,
+  orderIdParamSchema,
+  listOrdersQuerySchema,
+} from './orders.validator';
 
 const r = Router();
 
@@ -71,7 +84,13 @@ const r = Router();
  *             schema:
  *               $ref: '#/components/schemas/AuthorizationError'
  */
-r.post('/orders', auth(true), requireRole('client'), orderController.create);
+r.post(
+  '/orders',
+  auth(true),
+  requireRole('client'),
+  validateBody(createOrderClientSchema),
+  orderController.create
+);
 
 /**
  * @swagger
@@ -148,6 +167,7 @@ r.get(
   '/orders',
   auth(true),
   requireRole('client'),
+  validateQuery(listOrdersQuerySchema),
   enhancedPaginationMiddleware,
   orderController.list
 );
@@ -229,7 +249,13 @@ r.get(
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-r.get('/orders/:id', auth(true), requireRole('client'), orderController.get);
+r.get(
+  '/orders/:id',
+  auth(true),
+  requireRole('client'),
+  validateParams(orderIdParamSchema),
+  orderController.get
+);
 
 /**
  * @swagger
@@ -315,6 +341,8 @@ r.patch(
   '/orders/:id',
   auth(true),
   requireRole('client'),
+  validateParams(orderIdParamSchema),
+  validateBody(updateOrderClientSchema),
   orderController.update
 );
 
@@ -391,6 +419,7 @@ r.post(
   '/admin/orders',
   auth(true),
   requireRole('admin'),
+  validateBody(createOrderAdminSchema),
   orderController.createAdmin
 );
 
@@ -475,6 +504,7 @@ r.get(
   '/admin/orders',
   auth(true),
   requireRole('admin'),
+  validateQuery(listOrdersQuerySchema),
   enhancedPaginationMiddleware,
   orderController.listAdmin
 );
@@ -560,6 +590,7 @@ r.get(
   '/admin/orders/:id',
   auth(true),
   requireRole('admin'),
+  validateParams(orderIdParamSchema),
   orderController.getAdmin
 );
 
@@ -642,6 +673,8 @@ r.patch(
   '/admin/orders/:id',
   auth(true),
   requireRole('admin'),
+  validateParams(orderIdParamSchema),
+  validateBody(updateOrderAdminSchema),
   orderController.updateAdmin
 );
 
@@ -695,6 +728,7 @@ r.delete(
   '/admin/orders/:id',
   auth(true),
   requireRole('admin'),
+  validateParams(orderIdParamSchema),
   orderController.softDelete
 );
 
@@ -760,6 +794,7 @@ r.post(
   '/admin/orders/:id/restore',
   auth(true),
   requireRole('admin'),
+  validateParams(orderIdParamSchema),
   orderController.restore
 );
 

@@ -1,6 +1,18 @@
 import { Router } from 'express';
 import categoryController from './categories.controller';
 import { enhancedPaginationMiddleware } from '../../middleware/enhanced-pagination';
+import {
+  validateBody,
+  validateParams,
+  validateQuery,
+} from '../../middleware/validation';
+import {
+  createCategorySchema,
+  updateCategorySchema,
+  listCategoriesQuerySchema,
+  categoryIdParamSchema,
+  categorySlugParamSchema,
+} from './categories.validator';
 
 /**
  * @swagger
@@ -130,6 +142,7 @@ router.get('/categories/active', categoryController.listActive);
  */
 router.get(
   '/categories/search',
+  validateQuery(listCategoriesQuerySchema),
   enhancedPaginationMiddleware,
   categoryController.search
 );
@@ -157,7 +170,11 @@ router.get(
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.get('/categories/:slug', categoryController.getBySlug);
+router.get(
+  '/categories/:slug',
+  validateParams(categorySlugParamSchema),
+  categoryController.getBySlug
+);
 
 /**
  * @swagger
@@ -191,6 +208,7 @@ router.get('/categories/:slug', categoryController.getBySlug);
  */
 router.get(
   '/admin/categories',
+  validateQuery(listCategoriesQuerySchema),
   enhancedPaginationMiddleware,
   categoryController.list
 );
@@ -245,7 +263,11 @@ router.get(
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.post('/admin/categories', categoryController.create);
+router.post(
+  '/admin/categories',
+  validateBody(createCategorySchema),
+  categoryController.create
+);
 
 /**
  * @swagger
@@ -270,7 +292,11 @@ router.post('/admin/categories', categoryController.create);
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.get('/admin/categories/:id', categoryController.get);
+router.get(
+  '/admin/categories/:id',
+  validateParams(categoryIdParamSchema),
+  categoryController.get
+);
 
 /**
  * @swagger
@@ -326,7 +352,12 @@ router.get('/admin/categories/:id', categoryController.get);
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.put('/admin/categories/:id', categoryController.update);
+router.put(
+  '/admin/categories/:id',
+  validateParams(categoryIdParamSchema),
+  validateBody(updateCategorySchema),
+  categoryController.update
+);
 
 /**
  * @swagger
@@ -360,7 +391,11 @@ router.put('/admin/categories/:id', categoryController.update);
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.delete('/admin/categories/:id', categoryController.softDelete);
+router.delete(
+  '/admin/categories/:id',
+  validateParams(categoryIdParamSchema),
+  categoryController.softDelete
+);
 
 /**
  * @swagger
@@ -391,6 +426,10 @@ router.delete('/admin/categories/:id', categoryController.softDelete);
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-router.patch('/admin/categories/:id/restore', categoryController.restore);
+router.patch(
+  '/admin/categories/:id/restore',
+  validateParams(categoryIdParamSchema),
+  categoryController.restore
+);
 
 export default router;

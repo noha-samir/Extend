@@ -53,6 +53,100 @@
       "description": "All endpoints restricted to admin users only. These APIs provide full system management capabilities including user management, product administration, order oversight, and category management.",
       "item": [
         {
+          "name": "🔑 Authentication & Profile",
+          "description": "Admin authentication and profile management (same endpoints as client for convenience)",
+          "item": [
+            {
+              "name": "Login User (Admin)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"admin@ecommerce.com\",\n  \"password\": \"password123\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/login",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "login"]
+                },
+                "description": "Login to obtain a JWT token"
+              }
+            },
+            {
+              "name": "Register User (Admin)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"newadmin@example.com\",\n  \"password\": \"password123\",\n  \"firstName\": \"Admin\",\n  \"lastName\": \"User\",\n  \"role\": \"admin\",\n  \"isActive\": true\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/register",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "register"]
+                },
+                "description": "Register a new user account"
+              }
+            },
+            {
+              "name": "Get Profile (Admin)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/profile",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "profile"]
+                },
+                "description": "Get authenticated admin's profile"
+              }
+            },
+            {
+              "name": "Update Profile (Admin)",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{authToken}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"firstName\": \"Updated Admin\",\n  \"lastName\": \"User\",\n  \"email\": \"updated.admin@example.com\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/profile",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "v1", "auth", "profile"]
+                },
+                "description": "Update authenticated admin's profile"
+              }
+            }
+          ]
+        },
+        {
           "name": "👥 User Management",
           "description": "Complete user administration including CRUD operations, role management, and user lifecycle control",
           "item": [
@@ -636,7 +730,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"email\": \"admin@ecommerce.com\",\n  \"password\": \"password123\"\n}"
+                  "raw": "{\n  \"email\": \"john.doe@example.com\",\n  \"password\": \"password123\"\n}"
                 },
                 "url": {
                   "raw": "{{baseUrl}}/api/v1/auth/login",

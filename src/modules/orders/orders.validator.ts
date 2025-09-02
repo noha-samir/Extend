@@ -1,71 +1,120 @@
 import * as Joi from 'joi';
 
+// Common validation constants
+const ORDER_STATUSES = [
+  'draft',
+  'pending',
+  'confirmed',
+  'processing',
+  'shipped',
+  'delivered',
+  'cancelled',
+] as const;
+
+const ADMIN_ORDER_STATUSES = ['draft', 'pending', 'paid', 'cancelled'] as const;
+
 // Order validation schemas
 export const createOrderSchema = Joi.object({
   currency: Joi.string().min(1).max(3).default('USD'),
-  shippingAddress: Joi.string().optional(),
-  billingAddress: Joi.string().optional(),
-  notes: Joi.string().optional(),
-});
+  shippingAddress: Joi.string().max(500).optional(),
+  billingAddress: Joi.string().max(500).optional(),
+  notes: Joi.string().max(1000).optional(),
+}).strict();
 
 export const updateOrderSchema = Joi.object({
   status: Joi.string()
-    .valid(
-      'draft',
-      'pending',
-      'confirmed',
-      'processing',
-      'shipped',
-      'delivered',
-      'cancelled'
-    )
+    .valid(...ORDER_STATUSES)
     .optional(),
-  shippingAddress: Joi.string().optional(),
-  billingAddress: Joi.string().optional(),
-  notes: Joi.string().optional(),
-});
+  shippingAddress: Joi.string().max(500).optional(),
+  billingAddress: Joi.string().max(500).optional(),
+  notes: Joi.string().max(1000).optional(),
+}).strict();
 
 export const createOrderItemSchema = Joi.object({
   productId: Joi.string().uuid().required(),
-  quantity: Joi.number().integer().min(1).required(),
-});
+  quantity: Joi.number().integer().min(1).max(1000).required(),
+}).strict();
 
 export const updateOrderItemSchema = Joi.object({
-  quantity: Joi.number().integer().min(1).required(),
-});
+  quantity: Joi.number().integer().min(1).max(1000).required(),
+}).strict();
 
-// Legacy schemas for backward compatibility
+// Client schemas for backward compatibility
 export const createOrderClientSchema = Joi.object({
-  totalAmount: Joi.number().positive().required(),
-  currency: Joi.string().min(1).max(8).default('USD'),
-});
+  totalAmount: Joi.number().positive().precision(2).required(),
+  currency: Joi.string().min(1).max(3).default('USD'),
+  shippingAddress: Joi.string().max(500).optional(),
+  billingAddress: Joi.string().max(500).optional(),
+  notes: Joi.string().max(1000).optional(),
+  orderItems: Joi.array().items(createOrderItemSchema).min(1).required(),
+}).strict();
 
 export const updateOrderClientSchema = Joi.object({
-  totalAmount: Joi.number().positive().optional(),
-  currency: Joi.string().min(1).max(8).optional(),
-});
+  totalAmount: Joi.number().positive().precision(2).optional(),
+  currency: Joi.string().min(1).max(3).optional(),
+  shippingAddress: Joi.string().max(500).optional(),
+  billingAddress: Joi.string().max(500).optional(),
+  notes: Joi.string().max(1000).optional(),
+}).strict();
 
+// Admin schemas
 export const createOrderAdminSchema = Joi.object({
   userId: Joi.string().uuid().required(),
-  number: Joi.string().min(1).max(32).required(),
-  total: Joi.number().positive().required(),
-  currency: Joi.string().min(1).max(8).default('USD'),
+  number: Joi.string()
+    .min(1)
+    .max(32)
+    .pattern(/^[A-Z0-9-]+$/)
+    .required(),
+  total: Joi.number().positive().precision(2).required(),
+  currency: Joi.string().min(1).max(3).default('USD'),
   status: Joi.string()
-    .valid('draft', 'pending', 'paid', 'cancelled')
+    .valid(...ADMIN_ORDER_STATUSES)
     .default('draft'),
-});
+  shippingAddress: Joi.string().max(500).optional(),
+  billingAddress: Joi.string().max(500).optional(),
+  notes: Joi.string().max(1000).optional(),
+  orderItems: Joi.array().items(createOrderItemSchema).min(1).required(),
+}).strict();
 
 export const updateOrderAdminSchema = Joi.object({
   userId: Joi.string().uuid().optional(),
-  number: Joi.string().min(1).max(32).optional(),
-  total: Joi.number().positive().optional(),
-  currency: Joi.string().min(1).max(8).optional(),
-  status: Joi.string()
-    .valid('draft', 'pending', 'paid', 'cancelled')
+  number: Joi.string()
+    .min(1)
+    .max(32)
+    .pattern(/^[A-Z0-9-]+$/)
     .optional(),
-});
+  total: Joi.number().positive().precision(2).optional(),
+  currency: Joi.string().min(1).max(3).optional(),
+  status: Joi.string()
+    .valid(...ADMIN_ORDER_STATUSES)
+    .optional(),
+  shippingAddress: Joi.string().max(500).optional(),
+  billingAddress: Joi.string().max(500).optional(),
+  notes: Joi.string().max(1000).optional(),
+}).strict();
 
-// New type definitions
+// Query validation schemas
+export const listOrdersQuerySchema = Joi.object({
+  page: Joi.number().integer().min(1).default(1),
+  limit: Joi.number().integer().min(1).max(100).default(10),
+  status: Joi.string()
+    .valid(...ORDER_STATUSES)
+    .optional(),
+  userId: Joi.string().uuid().optional(),
+  sortBy: Joi.string()
+    .valid('id', 'createdAt', 'updatedAt', 'totalAmount', 'status')
+    .default('createdAt'),
+  sortOrder: Joi.string().valid('asc', 'desc').default('desc'),
+  startDate: Joi.date().iso().optional(),
+  endDate: Joi.date().iso().min(Joi.ref('startDate')).optional(),
+}).strict();
+
+// Parameter validation schemas
+export const orderIdParamSchema = Joi.object({
+  id: Joi.string().uuid().required(),
+}).strict();
+
+// Type definitions
 export type CreateOrderInput = {
   currency?: string;
   shippingAddress?: string;
@@ -74,14 +123,7 @@ export type CreateOrderInput = {
 };
 
 export type UpdateOrderInput = {
-  status?:
-    | 'draft'
-    | 'pending'
-    | 'confirmed'
-    | 'processing'
-    | 'shipped'
-    | 'delivered'
-    | 'cancelled';
+  status?: (typeof ORDER_STATUSES)[number];
   shippingAddress?: string;
   billingAddress?: string;
   notes?: string;
@@ -98,13 +140,20 @@ export type UpdateOrderItemInput = {
 
 // Legacy types for backward compatibility
 export type CreateOrderClientInput = {
-  total: number;
+  totalAmount: number;
   currency?: string;
+  shippingAddress?: string;
+  billingAddress?: string;
+  notes?: string;
+  orderItems: CreateOrderItemInput[];
 };
 
 export type UpdateOrderClientInput = {
-  total?: number;
+  totalAmount?: number;
   currency?: string;
+  shippingAddress?: string;
+  billingAddress?: string;
+  notes?: string;
 };
 
 export type CreateOrderAdminInput = {
@@ -112,7 +161,11 @@ export type CreateOrderAdminInput = {
   number: string;
   total: number;
   currency?: string;
-  status?: 'draft' | 'pending' | 'paid' | 'cancelled';
+  status?: (typeof ADMIN_ORDER_STATUSES)[number];
+  shippingAddress?: string;
+  billingAddress?: string;
+  notes?: string;
+  orderItems: CreateOrderItemInput[];
 };
 
 export type UpdateOrderAdminInput = {
@@ -120,5 +173,23 @@ export type UpdateOrderAdminInput = {
   number?: string;
   total?: number;
   currency?: string;
-  status?: 'draft' | 'pending' | 'paid' | 'cancelled';
+  status?: (typeof ADMIN_ORDER_STATUSES)[number];
+  shippingAddress?: string;
+  billingAddress?: string;
+  notes?: string;
 };
+
+export type ListOrdersQuery = {
+  page?: number;
+  limit?: number;
+  status?: (typeof ORDER_STATUSES)[number];
+  userId?: string;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  startDate?: string;
+  endDate?: string;
+};
+
+// Export status constants for use in other modules
+export const ORDER_STATUS = ORDER_STATUSES;
+export const ADMIN_ORDER_STATUS = ADMIN_ORDER_STATUSES;
