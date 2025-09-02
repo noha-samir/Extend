@@ -36,12 +36,12 @@ export const updateOrderItemSchema = Joi.object({
 
 // Legacy schemas for backward compatibility
 export const createOrderClientSchema = Joi.object({
-  total: Joi.number().positive().required(),
+  totalAmount: Joi.number().positive().required(),
   currency: Joi.string().min(1).max(8).default('USD'),
 });
 
 export const updateOrderClientSchema = Joi.object({
-  total: Joi.number().positive().optional(),
+  totalAmount: Joi.number().positive().optional(),
   currency: Joi.string().min(1).max(8).optional(),
 });
 

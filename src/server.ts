@@ -1,7 +1,7 @@
 import dotenv from 'dotenv';
 import app from './app';
-import sequelize from './database/index';
-import './database/models/index';
+import './database/models/index'; // Import models first
+import sequelize from './database/index'; // Then import sequelize instance
 
 dotenv.config();
 

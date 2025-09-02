@@ -1,4 +1,4 @@
-import { Sequelize } from 'sequelize';
+import { Sequelize } from 'sequelize-typescript';
 import { SequelizeOptions } from 'sequelize-typescript';
 import config from '../config/database';
 
@@ -21,7 +21,9 @@ export const sequelize = new Sequelize({
   dialect: dbConfig.dialect,
   logging: dbConfig.logging,
   pool: dbConfig.pool,
-  models: [User, Product, Category, Order, OrderItem], // Add all models here
 } as SequelizeOptions);
+
+// Add models to the sequelize instance
+sequelize.addModels([User, Product, Category, Order, OrderItem]);
 
 export default sequelize;
