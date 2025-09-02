@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import authController from '../../../modules/auth/auth.controller';
 import { MESSAGES } from '../../../constants/messages';
+import { createNextMock } from '../../helpers/test-helpers';
 
 // Mock JWT
 jest.mock('jsonwebtoken', () => ({
@@ -74,7 +75,8 @@ describe('Auth Controller', () => {
 
       await authController.register(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(userService.findByEmail).toHaveBeenCalledWith(userData.email);
@@ -115,7 +117,8 @@ describe('Auth Controller', () => {
 
       await authController.register(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
@@ -139,7 +142,8 @@ describe('Auth Controller', () => {
 
       await authController.register(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
@@ -167,19 +171,14 @@ describe('Auth Controller', () => {
       userService.findByEmail.mockResolvedValue(null);
       userService.createNewUser.mockRejectedValue(new Error('Database error'));
 
+      const next = createNextMock();
       await authController.register(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        next
       );
 
-      expect(mockResponse.status).toHaveBeenCalledWith(
-        StatusCodes.INTERNAL_SERVER_ERROR
-      );
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        success: false,
-        message: MESSAGES.SERVER_ERROR,
-        error: 'Registration failed',
-      });
+      expect(next).toHaveBeenCalled();
     });
 
     it('should handle bcrypt hashing errors', async () => {
@@ -197,19 +196,14 @@ describe('Auth Controller', () => {
 
       bcrypt.hash.mockRejectedValue(new Error('Hashing error'));
 
+      const next = createNextMock();
       await authController.register(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        next
       );
 
-      expect(mockResponse.status).toHaveBeenCalledWith(
-        StatusCodes.INTERNAL_SERVER_ERROR
-      );
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        success: false,
-        message: MESSAGES.SERVER_ERROR,
-        error: 'Registration failed',
-      });
+      expect(next).toHaveBeenCalled();
     });
   });
 
@@ -240,7 +234,8 @@ describe('Auth Controller', () => {
 
       await authController.login(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(userService.findByEmail).toHaveBeenCalledWith(loginData.email);
@@ -284,7 +279,8 @@ describe('Auth Controller', () => {
 
       await authController.login(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
@@ -309,7 +305,8 @@ describe('Auth Controller', () => {
 
       await authController.login(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockResponse.status).toHaveBeenCalledWith(
@@ -345,7 +342,8 @@ describe('Auth Controller', () => {
 
       await authController.login(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(bcrypt.compare).toHaveBeenCalledWith(
@@ -384,7 +382,8 @@ describe('Auth Controller', () => {
 
       await authController.login(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockResponse.status).toHaveBeenCalledWith(
@@ -409,19 +408,14 @@ describe('Auth Controller', () => {
 
       userService.findByEmail.mockRejectedValue(new Error('Database error'));
 
+      const next = createNextMock();
       await authController.login(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        next
       );
 
-      expect(mockResponse.status).toHaveBeenCalledWith(
-        StatusCodes.INTERNAL_SERVER_ERROR
-      );
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        success: false,
-        message: MESSAGES.SERVER_ERROR,
-        error: 'Login failed',
-      });
+      expect(next).toHaveBeenCalled();
     });
 
     it('should handle bcrypt comparison errors', async () => {
@@ -445,19 +439,14 @@ describe('Auth Controller', () => {
       userService.findByEmail.mockResolvedValue(mockUser);
       bcrypt.compare.mockRejectedValue(new Error('Comparison error'));
 
+      const next = createNextMock();
       await authController.login(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        next
       );
 
-      expect(mockResponse.status).toHaveBeenCalledWith(
-        StatusCodes.INTERNAL_SERVER_ERROR
-      );
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        success: false,
-        message: MESSAGES.SERVER_ERROR,
-        error: 'Login failed',
-      });
+      expect(next).toHaveBeenCalled();
     });
 
     it('should handle JWT signing errors', async () => {
@@ -484,19 +473,14 @@ describe('Auth Controller', () => {
         throw new Error('JWT signing error');
       });
 
+      const next = createNextMock();
       await authController.login(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        next
       );
 
-      expect(mockResponse.status).toHaveBeenCalledWith(
-        StatusCodes.INTERNAL_SERVER_ERROR
-      );
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        success: false,
-        message: MESSAGES.SERVER_ERROR,
-        error: 'Login failed',
-      });
+      expect(next).toHaveBeenCalled();
     });
   });
 
@@ -508,7 +492,8 @@ describe('Auth Controller', () => {
 
       await authController.logout(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.OK);
@@ -523,7 +508,8 @@ describe('Auth Controller', () => {
 
       await authController.logout(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.OK);
@@ -544,7 +530,8 @@ describe('Auth Controller', () => {
 
       await authController.refreshToken(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.OK);
@@ -564,7 +551,8 @@ describe('Auth Controller', () => {
 
       await authController.refreshToken(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
@@ -586,7 +574,8 @@ describe('Auth Controller', () => {
       // This test is checking the error handling path
       await authController.refreshToken(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.OK);

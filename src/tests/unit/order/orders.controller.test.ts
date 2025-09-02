@@ -3,6 +3,7 @@ import { StatusCodes } from 'http-status-codes';
 import orderController from '../../../modules/orders/orders.controller';
 import orderService from '../../../modules/orders/orders.service';
 import { OrderStatus } from '../../../database/models/Order';
+import { createNextMock } from '../../helpers/test-helpers';
 
 // Mock Sequelize before any imports
 jest.mock('sequelize', () => {
@@ -140,7 +141,7 @@ jest.mock('../../../modules/orders/orders.validator', () => ({
 }));
 
 describe('OrderController', () => {
-  let mockRequest: Partial<Request>;
+  let mockRequest: Partial<Request> & { user?: any };
   let mockResponse: Partial<Response>;
   let jsonMock: jest.Mock;
   let statusMock: jest.Mock;
@@ -170,7 +171,8 @@ describe('OrderController', () => {
 
       await orderController.create(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockOrderService.createNewOrder).toHaveBeenCalledWith(
@@ -187,7 +189,7 @@ describe('OrderController', () => {
     it('should handle validation errors', async () => {
       mockRequest = {
         body: {
-          totalAmount: -10,
+          total: -10,
           currency: '',
         },
         user: { id: 'test-user-id', role: 'client' },
@@ -195,7 +197,8 @@ describe('OrderController', () => {
 
       await orderController.create(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
@@ -217,15 +220,14 @@ describe('OrderController', () => {
         new Error('Database error')
       );
 
+      const next = createNextMock();
       await orderController.create(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        next
       );
 
-      expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
-      expect(jsonMock).toHaveBeenCalledWith({
-        message: 'Database error',
-      });
+      expect(next).toHaveBeenCalled();
     });
   });
 
@@ -245,7 +247,8 @@ describe('OrderController', () => {
 
       await orderController.createAdmin(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockOrderService.createNewOrder).toHaveBeenCalledWith(
@@ -272,7 +275,8 @@ describe('OrderController', () => {
 
       await orderController.createAdmin(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
@@ -293,7 +297,8 @@ describe('OrderController', () => {
 
       await orderController.get(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockOrderService.getOrderById).toHaveBeenCalledWith(
@@ -311,7 +316,8 @@ describe('OrderController', () => {
 
       await orderController.get(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
@@ -330,15 +336,14 @@ describe('OrderController', () => {
         new Error('Order not found')
       );
 
+      const next = createNextMock();
       await orderController.get(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        next
       );
 
-      expect(statusMock).toHaveBeenCalledWith(StatusCodes.NOT_FOUND);
-      expect(jsonMock).toHaveBeenCalledWith({
-        message: 'Order not found',
-      });
+      expect(next).toHaveBeenCalled();
     });
   });
 
@@ -352,7 +357,8 @@ describe('OrderController', () => {
 
       await orderController.getAdmin(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockOrderService.getOrderById).toHaveBeenCalledWith(
@@ -369,7 +375,8 @@ describe('OrderController', () => {
 
       await orderController.getAdmin(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
@@ -402,7 +409,8 @@ describe('OrderController', () => {
 
       await orderController.list(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockOrderService.getOrdersByUserId).toHaveBeenCalledWith(
@@ -423,15 +431,14 @@ describe('OrderController', () => {
         new Error('Database error')
       );
 
+      const next = createNextMock();
       await orderController.list(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        next
       );
 
-      expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
-      expect(jsonMock).toHaveBeenCalledWith({
-        message: 'Database error',
-      });
+      expect(next).toHaveBeenCalled();
     });
   });
 
@@ -457,7 +464,8 @@ describe('OrderController', () => {
 
       await orderController.listAdmin(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockOrderService.getAllOrdersWithPagination).toHaveBeenCalledWith(
@@ -488,7 +496,8 @@ describe('OrderController', () => {
 
       await orderController.update(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockOrderService.updateOrderById).toHaveBeenCalledWith(
@@ -511,7 +520,8 @@ describe('OrderController', () => {
 
       await orderController.update(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
@@ -524,21 +534,24 @@ describe('OrderController', () => {
       mockRequest = {
         params: { id: 'test-order-id' },
         body: {
-          totalAmount: -10,
+          total: -10,
           currency: '',
         },
         user: { id: 'test-user-id', role: 'client' },
       };
 
-      await orderController.update(
-        mockRequest as Request,
-        mockResponse as Response
+      const next = createNextMock();
+      mockOrderService.updateOrderById.mockRejectedValue(
+        new Error('Validation error')
       );
 
-      expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
-      expect(jsonMock).toHaveBeenCalledWith({
-        message: expect.any(String),
-      });
+      await orderController.update(
+        mockRequest as Request,
+        mockResponse as Response,
+        next
+      );
+
+      expect(next).toHaveBeenCalled();
     });
   });
 
@@ -546,6 +559,7 @@ describe('OrderController', () => {
     it('should update order successfully for admin', async () => {
       mockRequest = {
         params: { id: 'test-order-id' },
+
         body: {
           userId: 'new-user-id',
           orderNumber: 'ORD-NEW-123',
@@ -564,7 +578,8 @@ describe('OrderController', () => {
 
       await orderController.updateAdmin(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockOrderService.updateOrderById).toHaveBeenCalledWith(
@@ -589,7 +604,8 @@ describe('OrderController', () => {
 
       await orderController.updateAdmin(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
@@ -611,7 +627,8 @@ describe('OrderController', () => {
 
       await orderController.softDelete(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockOrderService.softDeleteOrderById).toHaveBeenCalledWith(
@@ -630,7 +647,8 @@ describe('OrderController', () => {
 
       await orderController.softDelete(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
@@ -648,15 +666,14 @@ describe('OrderController', () => {
         new Error('Order not found')
       );
 
+      const next = createNextMock();
       await orderController.softDelete(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        next
       );
 
-      expect(statusMock).toHaveBeenCalledWith(StatusCodes.NOT_FOUND);
-      expect(jsonMock).toHaveBeenCalledWith({
-        message: 'Order not found',
-      });
+      expect(next).toHaveBeenCalled();
     });
   });
 
@@ -670,7 +687,8 @@ describe('OrderController', () => {
 
       await orderController.restore(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockOrderService.restoreDeletedOrderById).toHaveBeenCalledWith(
@@ -687,7 +705,8 @@ describe('OrderController', () => {
 
       await orderController.restore(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
@@ -705,15 +724,14 @@ describe('OrderController', () => {
         new Error('Order is not deleted')
       );
 
+      const next = createNextMock();
       await orderController.restore(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        next
       );
 
-      expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
-      expect(jsonMock).toHaveBeenCalledWith({
-        message: 'Order is not deleted',
-      });
+      expect(next).toHaveBeenCalled();
     });
   });
 });

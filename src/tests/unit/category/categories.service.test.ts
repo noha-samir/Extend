@@ -300,7 +300,7 @@ describe('Categories Service', () => {
 
       const result = await categoriesService.softDeleteCategoryById('cat1');
 
-      expect(result).toEqual({ message: 'Category deleted successfully' });
+      expect(result).toEqual({ message: 'Category deleted successfully.' });
       expect(mockedCategory.findByPk).toHaveBeenCalledWith('cat1');
       expect(mockCategory.$count).toHaveBeenCalledWith('products');
       expect(mockCategory.destroy).toHaveBeenCalled();
@@ -413,9 +413,9 @@ describe('Categories Service', () => {
       expect(mockedCategory.findAll).toHaveBeenCalledWith({
         where: {
           [Op.or]: [
-            { name: { [Op.iLike]: '%electronics%' } },
-            { description: { [Op.iLike]: '%electronics%' } },
-            { slug: { [Op.iLike]: '%electronics%' } },
+            { name: { [Op.like]: '%electronics%' } },
+            { description: { [Op.like]: '%electronics%' } },
+            { slug: { [Op.like]: '%electronics%' } },
           ],
           isActive: true,
           deletedAt: null,

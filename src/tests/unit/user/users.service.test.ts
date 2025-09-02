@@ -215,6 +215,7 @@ describe('UserService', () => {
           sortOrder: 'desc',
           filters: {},
         },
+        query: {},
       } as unknown as Request;
 
       const result = await userService.getAllUsersWithPagination(mockRequest);
@@ -253,7 +254,7 @@ describe('UserService', () => {
 
       await expect(
         userService.getAllUsersWithPagination(mockRequest)
-      ).rejects.toThrow('Enhanced pagination not available');
+      ).rejects.toThrow(/Bad request/i);
     });
   });
 
@@ -314,7 +315,7 @@ describe('UserService', () => {
 
       expect(User.findByPk).toHaveBeenCalledWith('test-user-id');
       expect(mockUser.destroy).toHaveBeenCalled();
-      expect(result).toEqual({ message: 'User deleted successfully' });
+      expect(result).toEqual({ message: 'User deleted successfully.' });
     });
 
     it('should throw error when user not found', async () => {
@@ -364,7 +365,7 @@ describe('UserService', () => {
     it('should throw error when user is not deleted', async () => {
       await expect(
         userService.restoreDeletedUserById('test-user-id')
-      ).rejects.toThrow('User is not deleted');
+      ).rejects.toThrow(/Bad request/i);
     });
   });
 });

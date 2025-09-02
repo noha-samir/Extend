@@ -7,6 +7,8 @@ dotenv.config({ path: '.env.test' });
 // Set default test environment variables if not present
 process.env.NODE_ENV = process.env.NODE_ENV || 'test';
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret';
+// Enable integration tests by default in CI unless explicitly disabled
+process.env.RUN_INTEGRATION = process.env.RUN_INTEGRATION || 'true';
 
 // Configure test database to use SQLite in-memory
 process.env.DB_DIALECT = 'sqlite';

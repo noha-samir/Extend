@@ -52,3 +52,5 @@ export const cleanupTestData = async () => {
   await Product.destroy({ where: {} });
   await User.destroy({ where: {} });
 };
+
+export const createNextMock = () => jest.fn();

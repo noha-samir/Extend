@@ -49,13 +49,13 @@ describe('Query Utils', () => {
         limit: '10',
       };
 
-      const allowedFilters = ['status'];
+      const allowedFilters = ['status', 'name'];
 
       const result = buildListOptions(query, allowedFilters);
 
       expect(result).toEqual({
         where: {
-          name: { [Op.iLike]: '%search term%' },
+          name: { [Op.like]: '%search term%' },
         },
         order: [['createdAt', 'DESC']],
       });
@@ -68,12 +68,12 @@ describe('Query Utils', () => {
         limit: '10',
       };
 
-      const allowedFilters = ['status'];
+      const allowedFilters = ['status', 'name'];
 
       const result = buildListOptions(query, allowedFilters);
 
       expect(result.where).toHaveProperty('name');
-      expect((result.where as any).name).toEqual({ [Op.iLike]: '%test%' });
+      expect((result.where as any).name).toEqual({ [Op.like]: '%test%' });
       expect(result.order).toEqual([['createdAt', 'DESC']]);
     });
 
@@ -84,7 +84,7 @@ describe('Query Utils', () => {
         limit: '10',
       };
 
-      const allowedFilters = ['status'];
+      const allowedFilters = ['status', 'name'];
 
       const result = buildListOptions(query, allowedFilters);
 
@@ -101,7 +101,7 @@ describe('Query Utils', () => {
         limit: '10',
       };
 
-      const allowedFilters = ['status'];
+      const allowedFilters = ['status', 'name'];
 
       const result = buildListOptions(query, allowedFilters);
 
@@ -115,7 +115,7 @@ describe('Query Utils', () => {
         limit: '10',
       };
 
-      const allowedFilters = ['status'];
+      const allowedFilters = ['status', 'name'];
 
       const result = buildListOptions(query, allowedFilters);
 
@@ -129,7 +129,7 @@ describe('Query Utils', () => {
         limit: '10',
       };
 
-      const allowedFilters = ['status'];
+      const allowedFilters = ['status', 'name'];
 
       const result = buildListOptions(query, allowedFilters);
 
@@ -158,7 +158,7 @@ describe('Query Utils', () => {
         limit: '20',
       };
 
-      const allowedFilters = ['status'];
+      const allowedFilters = ['status', 'name'];
 
       const result = buildListOptions(query, allowedFilters);
 
@@ -218,7 +218,7 @@ describe('Query Utils', () => {
         limit: '10',
       };
 
-      const allowedFilters = ['status'];
+      const allowedFilters = ['status', 'name'];
 
       const result = buildListOptions(query, allowedFilters);
 

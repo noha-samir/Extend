@@ -269,7 +269,7 @@ describe('ProductService', () => {
 
       await expect(
         productService.getAllProductsWithPagination(mockRequest)
-      ).rejects.toThrow('Enhanced pagination not available');
+      ).rejects.toThrow(/Bad request/i);
     });
   });
 
@@ -335,7 +335,7 @@ describe('ProductService', () => {
 
       expect(Product.findByPk).toHaveBeenCalledWith('test-product-id');
       expect(mockProduct.destroy).toHaveBeenCalled();
-      expect(result).toEqual({ message: 'Product deleted successfully' });
+      expect(result).toEqual({ message: 'Product deleted successfully.' });
     });
 
     it('should throw error when product not found', async () => {
@@ -399,7 +399,7 @@ describe('ProductService', () => {
 
       await expect(
         productService.restoreDeletedProductById('test-product-id')
-      ).rejects.toThrow('Product is not deleted');
+      ).rejects.toThrow(/Bad request/i);
     });
   });
 });

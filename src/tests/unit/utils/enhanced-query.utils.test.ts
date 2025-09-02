@@ -78,9 +78,9 @@ describe('Enhanced Query Utils', () => {
       expect(result.where).toEqual({
         name: 'Electronics',
         [require('sequelize').Op.or]: [
-          { name: { [require('sequelize').Op.iLike]: '%electronics%' } },
-          { description: { [require('sequelize').Op.iLike]: '%electronics%' } },
-          { slug: { [require('sequelize').Op.iLike]: '%electronics%' } },
+          { name: { [require('sequelize').Op.like]: '%electronics%' } },
+          { description: { [require('sequelize').Op.like]: '%electronics%' } },
+          { slug: { [require('sequelize').Op.like]: '%electronics%' } },
         ],
       });
     });
@@ -129,8 +129,8 @@ describe('Enhanced Query Utils', () => {
         name: 'Electronics',
         isActive: 'true',
         [require('sequelize').Op.or]: [
-          { name: { [require('sequelize').Op.iLike]: '%electronics%' } },
-          { description: { [require('sequelize').Op.iLike]: '%electronics%' } },
+          { name: { [require('sequelize').Op.like]: '%electronics%' } },
+          { description: { [require('sequelize').Op.like]: '%electronics%' } },
         ],
       });
     });

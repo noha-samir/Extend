@@ -3,6 +3,7 @@ import { StatusCodes } from 'http-status-codes';
 import categoryController from '../../../modules/categories/categories.controller';
 import categoryService from '../../../modules/categories/categories.service';
 import { EnhancedPagination } from '../../../middleware/enhanced-pagination';
+import { createNextMock } from '../../helpers/test-helpers';
 
 // Mock Sequelize before any imports
 jest.mock('sequelize', () => {
@@ -115,7 +116,8 @@ describe('CategoryController', () => {
 
       await categoryController.create(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockCategoryService.createNewCategory).toHaveBeenCalledWith({
@@ -139,7 +141,8 @@ describe('CategoryController', () => {
 
       await categoryController.create(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
@@ -160,15 +163,14 @@ describe('CategoryController', () => {
         new Error('Database error')
       );
 
+      const next = createNextMock();
       await categoryController.create(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        next
       );
 
-      expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
-      expect(jsonMock).toHaveBeenCalledWith({
-        message: 'Database error',
-      });
+      expect(next).toHaveBeenCalled();
     });
   });
 
@@ -182,7 +184,8 @@ describe('CategoryController', () => {
 
       await categoryController.get(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockCategoryService.getCategoryById).toHaveBeenCalledWith(
@@ -199,7 +202,8 @@ describe('CategoryController', () => {
 
       await categoryController.get(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
@@ -217,15 +221,14 @@ describe('CategoryController', () => {
         new Error('Category not found')
       );
 
+      const next = createNextMock();
       await categoryController.get(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        next
       );
 
-      expect(statusMock).toHaveBeenCalledWith(StatusCodes.NOT_FOUND);
-      expect(jsonMock).toHaveBeenCalledWith({
-        message: 'Category not found',
-      });
+      expect(next).toHaveBeenCalled();
     });
   });
 
@@ -239,7 +242,8 @@ describe('CategoryController', () => {
 
       await categoryController.getBySlug(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockCategoryService.getCategoryBySlug).toHaveBeenCalledWith(
@@ -256,7 +260,8 @@ describe('CategoryController', () => {
 
       await categoryController.getBySlug(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
@@ -285,7 +290,8 @@ describe('CategoryController', () => {
 
       await categoryController.list(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(
@@ -306,7 +312,8 @@ describe('CategoryController', () => {
 
       await categoryController.list(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
@@ -325,15 +332,14 @@ describe('CategoryController', () => {
         new Error('Database error')
       );
 
+      const next = createNextMock();
       await categoryController.list(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        next
       );
 
-      expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
-      expect(jsonMock).toHaveBeenCalledWith({
-        message: 'Database error',
-      });
+      expect(next).toHaveBeenCalled();
     });
   });
 
@@ -346,7 +352,8 @@ describe('CategoryController', () => {
 
       await categoryController.listActive(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockCategoryService.getActiveCategories).toHaveBeenCalled();
@@ -373,7 +380,8 @@ describe('CategoryController', () => {
 
       await categoryController.search(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockCategoryService.getCategoriesBySearch).toHaveBeenCalledWith(
@@ -391,7 +399,8 @@ describe('CategoryController', () => {
 
       await categoryController.search(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
@@ -407,7 +416,8 @@ describe('CategoryController', () => {
 
       await categoryController.search(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
@@ -436,7 +446,8 @@ describe('CategoryController', () => {
 
       await categoryController.update(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockCategoryService.updateCategoryById).toHaveBeenCalledWith(
@@ -458,7 +469,8 @@ describe('CategoryController', () => {
 
       await categoryController.update(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
@@ -477,7 +489,8 @@ describe('CategoryController', () => {
 
       await categoryController.update(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
@@ -500,7 +513,8 @@ describe('CategoryController', () => {
 
       await categoryController.softDelete(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockCategoryService.softDeleteCategoryById).toHaveBeenCalledWith(
@@ -519,7 +533,8 @@ describe('CategoryController', () => {
 
       await categoryController.softDelete(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
@@ -537,15 +552,14 @@ describe('CategoryController', () => {
         new Error('Category not found')
       );
 
+      const next = createNextMock();
       await categoryController.softDelete(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        next
       );
 
-      expect(statusMock).toHaveBeenCalledWith(StatusCodes.NOT_FOUND);
-      expect(jsonMock).toHaveBeenCalledWith({
-        message: 'Category not found',
-      });
+      expect(next).toHaveBeenCalled();
     });
 
     it('should return 400 when category has products', async () => {
@@ -557,15 +571,14 @@ describe('CategoryController', () => {
         new Error('Cannot delete category with existing products')
       );
 
+      const next = createNextMock();
       await categoryController.softDelete(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        next
       );
 
-      expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
-      expect(jsonMock).toHaveBeenCalledWith({
-        message: 'Cannot delete category with existing products',
-      });
+      expect(next).toHaveBeenCalled();
     });
   });
 
@@ -581,7 +594,8 @@ describe('CategoryController', () => {
 
       await categoryController.restore(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(
@@ -598,7 +612,8 @@ describe('CategoryController', () => {
 
       await categoryController.restore(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
@@ -616,15 +631,14 @@ describe('CategoryController', () => {
         new Error('Category is not deleted')
       );
 
+      const next = createNextMock();
       await categoryController.restore(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        next
       );
 
-      expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
-      expect(jsonMock).toHaveBeenCalledWith({
-        message: 'Category is not deleted',
-      });
+      expect(next).toHaveBeenCalled();
     });
   });
 });

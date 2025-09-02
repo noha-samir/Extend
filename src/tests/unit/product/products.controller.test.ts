@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import productController from '../../../modules/products/products.controller';
 import productService from '../../../modules/products/products.service';
+import { createNextMock } from '../../helpers/test-helpers';
 
 // Mock Sequelize before any imports
 jest.mock('sequelize', () => {
@@ -223,7 +224,8 @@ describe('ProductController', () => {
 
       await productController.create(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockProductService.createNewProduct).toHaveBeenCalledWith({
@@ -266,7 +268,8 @@ describe('ProductController', () => {
 
       await productController.create(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
@@ -292,17 +295,14 @@ describe('ProductController', () => {
         new Error('Database error')
       );
 
+      const next = createNextMock();
       await productController.create(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        next
       );
 
-      expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
-      expect(jsonMock).toHaveBeenCalledWith({
-        success: false,
-        message: expect.any(String),
-        error: 'Database error',
-      });
+      expect(next).toHaveBeenCalled();
     });
   });
 
@@ -328,7 +328,8 @@ describe('ProductController', () => {
 
       await productController.get(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockProductService.getProductById).toHaveBeenCalledWith(
@@ -349,9 +350,9 @@ describe('ProductController', () => {
 
       await productController.get(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
-
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
       expect(jsonMock).toHaveBeenCalledWith({
         success: false,
@@ -369,17 +370,13 @@ describe('ProductController', () => {
         new Error('Product not found')
       );
 
+      const next = createNextMock();
       await productController.get(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        next
       );
-
-      expect(statusMock).toHaveBeenCalledWith(StatusCodes.NOT_FOUND);
-      expect(jsonMock).toHaveBeenCalledWith({
-        success: false,
-        message: expect.any(String),
-        error: 'Product not found',
-      });
+      expect(next).toHaveBeenCalled();
     });
   });
 
@@ -418,7 +415,8 @@ describe('ProductController', () => {
 
       await productController.list(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(
@@ -442,17 +440,13 @@ describe('ProductController', () => {
         new Error('Database error')
       );
 
+      const next = createNextMock();
       await productController.list(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        next
       );
-
-      expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
-      expect(jsonMock).toHaveBeenCalledWith({
-        success: false,
-        message: expect.any(String),
-        error: 'Database error',
-      });
+      expect(next).toHaveBeenCalled();
     });
   });
 
@@ -486,7 +480,8 @@ describe('ProductController', () => {
 
       await productController.update(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockProductService.updateProductById).toHaveBeenCalledWith(
@@ -513,9 +508,9 @@ describe('ProductController', () => {
 
       await productController.update(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
-
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
       expect(jsonMock).toHaveBeenCalledWith({
         success: false,
@@ -532,18 +527,16 @@ describe('ProductController', () => {
           price: -10,
         },
       };
-
+      mockProductService.updateProductById.mockRejectedValue(
+        new Error('Validation error')
+      );
+      const next = createNextMock();
       await productController.update(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        next
       );
-
-      expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
-      expect(jsonMock).toHaveBeenCalledWith({
-        success: false,
-        message: expect.any(String),
-        error: expect.any(String),
-      });
+      expect(next).toHaveBeenCalled();
     });
   });
 
@@ -559,7 +552,8 @@ describe('ProductController', () => {
 
       await productController.delete(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockProductService.softDeleteProductById).toHaveBeenCalledWith(
@@ -579,9 +573,9 @@ describe('ProductController', () => {
 
       await productController.delete(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
-
       expect(statusMock).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
       expect(jsonMock).toHaveBeenCalledWith({
         success: false,
@@ -599,17 +593,13 @@ describe('ProductController', () => {
         new Error('Product not found')
       );
 
+      const next = createNextMock();
       await productController.delete(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        next
       );
-
-      expect(statusMock).toHaveBeenCalledWith(StatusCodes.NOT_FOUND);
-      expect(jsonMock).toHaveBeenCalledWith({
-        success: false,
-        message: expect.any(String),
-        error: 'Product not found',
-      });
+      expect(next).toHaveBeenCalled();
     });
   });
 });

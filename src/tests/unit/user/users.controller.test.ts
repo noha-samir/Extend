@@ -4,6 +4,7 @@ import usersController from '../../../modules/users/users.controller';
 import usersService from '../../../modules/users/users.service';
 import { MESSAGES } from '../../../constants/messages';
 import { UserRole } from '../../../database/models/User';
+import { createNextMock } from '../../helpers/test-helpers';
 
 // Mock the users service
 jest.mock('../../../modules/users/users.service');
@@ -87,7 +88,8 @@ describe('Users Controller', () => {
 
       await usersController.list(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.OK);
@@ -113,15 +115,14 @@ describe('Users Controller', () => {
         new Error('Service error')
       );
 
+      const next = createNextMock();
       await usersController.list(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        next
       );
 
-      expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        message: 'Service error',
-      });
+      expect(next).toHaveBeenCalled();
     });
   });
 
@@ -147,7 +148,8 @@ describe('Users Controller', () => {
 
       await usersController.get(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.OK);
@@ -161,7 +163,8 @@ describe('Users Controller', () => {
 
       await usersController.get(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
@@ -179,15 +182,14 @@ describe('Users Controller', () => {
         new Error('User not found')
       );
 
+      const next = createNextMock();
       await usersController.get(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        next
       );
 
-      expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.NOT_FOUND);
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        message: 'User not found',
-      });
+      expect(next).toHaveBeenCalled();
     });
   });
 
@@ -228,7 +230,8 @@ describe('Users Controller', () => {
 
       await usersController.create(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.CREATED);
@@ -257,7 +260,8 @@ describe('Users Controller', () => {
 
       await usersController.create(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
@@ -290,15 +294,14 @@ describe('Users Controller', () => {
         new Error('User already exists')
       );
 
+      const next = createNextMock();
       await usersController.create(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        next
       );
 
-      expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        message: 'User already exists',
-      });
+      expect(next).toHaveBeenCalled();
     });
   });
 
@@ -339,7 +342,8 @@ describe('Users Controller', () => {
 
       await usersController.update(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.OK);
@@ -354,7 +358,8 @@ describe('Users Controller', () => {
 
       await usersController.update(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
@@ -384,7 +389,8 @@ describe('Users Controller', () => {
 
       await usersController.update(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
@@ -413,15 +419,14 @@ describe('Users Controller', () => {
         new Error('User not found')
       );
 
+      const next = createNextMock();
       await usersController.update(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        next
       );
 
-      expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        message: 'User not found',
-      });
+      expect(next).toHaveBeenCalled();
     });
   });
 
@@ -440,7 +445,8 @@ describe('Users Controller', () => {
 
       await usersController.softDelete(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.OK);
@@ -454,7 +460,8 @@ describe('Users Controller', () => {
 
       await usersController.softDelete(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
@@ -472,15 +479,14 @@ describe('Users Controller', () => {
         new Error('User not found')
       );
 
+      const next = createNextMock();
       await usersController.softDelete(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        next
       );
 
-      expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.NOT_FOUND);
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        message: 'User not found',
-      });
+      expect(next).toHaveBeenCalled();
     });
   });
 
@@ -506,7 +512,8 @@ describe('Users Controller', () => {
 
       await usersController.restore(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.OK);
@@ -520,7 +527,8 @@ describe('Users Controller', () => {
 
       await usersController.restore(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        createNextMock()
       );
 
       expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
@@ -538,15 +546,14 @@ describe('Users Controller', () => {
         new Error('User not found')
       );
 
+      const next = createNextMock();
       await usersController.restore(
         mockRequest as Request,
-        mockResponse as Response
+        mockResponse as Response,
+        next
       );
 
-      expect(mockResponse.status).toHaveBeenCalledWith(StatusCodes.BAD_REQUEST);
-      expect(mockResponse.json).toHaveBeenCalledWith({
-        message: 'User not found',
-      });
+      expect(next).toHaveBeenCalled();
     });
   });
 });
