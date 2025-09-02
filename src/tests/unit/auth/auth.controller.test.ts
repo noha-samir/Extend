@@ -19,6 +19,7 @@ jest.mock('bcryptjs', () => ({
 // Mock the User service
 jest.mock('../../../modules/users/users.service', () => ({
   findByEmail: jest.fn(),
+  checkUserExistsByEmail: jest.fn(),
   createNewUser: jest.fn(),
 }));
 
@@ -70,7 +71,7 @@ describe('Auth Controller', () => {
       };
 
       bcrypt.hash.mockResolvedValue(hashedPassword);
-      userService.findByEmail.mockResolvedValue(null);
+      userService.checkUserExistsByEmail.mockResolvedValue(null);
       userService.createNewUser.mockResolvedValue(mockUser);
 
       await authController.register(
@@ -79,7 +80,7 @@ describe('Auth Controller', () => {
         createNextMock()
       );
 
-      expect(userService.findByEmail).toHaveBeenCalledWith(userData.email);
+      expect(userService.checkUserExistsByEmail).toHaveBeenCalledWith(userData.email);
       expect(userService.createNewUser).toHaveBeenCalledWith({
         ...userData,
         isActive: true,
@@ -111,7 +112,7 @@ describe('Auth Controller', () => {
         body: userData,
       };
 
-      userService.findByEmail.mockResolvedValue({
+      userService.checkUserExistsByEmail.mockResolvedValue({
         email: 'existing@example.com',
       });
 
@@ -168,7 +169,7 @@ describe('Auth Controller', () => {
       };
 
       bcrypt.hash.mockResolvedValue('hashedPassword123');
-      userService.findByEmail.mockResolvedValue(null);
+      userService.checkUserExistsByEmail.mockResolvedValue(null);
       userService.createNewUser.mockRejectedValue(new Error('Database error'));
 
       const next = createNextMock();

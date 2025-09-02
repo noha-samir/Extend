@@ -109,7 +109,9 @@ export class AuthController {
       }
 
       // Check if user already exists
-      const existingUser = await userService.findByEmail(validatedData.email);
+      const existingUser = await userService.checkUserExistsByEmail(
+        validatedData.email
+      );
       if (existingUser) {
         return res.status(StatusCodes.BAD_REQUEST).json({
           success: false,
@@ -206,7 +208,7 @@ export class AuthController {
 
       // Check if email is being updated and if it already exists
       if (email) {
-        const existingUser = await userService.findByEmail(email);
+        const existingUser = await userService.checkUserExistsByEmail(email);
         if (existingUser && existingUser.id !== userId) {
           return res.status(StatusCodes.BAD_REQUEST).json({
             success: false,

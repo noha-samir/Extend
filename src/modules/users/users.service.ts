@@ -230,6 +230,16 @@ export class UserService {
   }
 
   /**
+   * Check if user exists by email (for registration)
+   * @param email - User email
+   * @returns User model instance or null
+   */
+  async checkUserExistsByEmail(email: string) {
+    const user = await User.findOne({ where: { email } });
+    return user; // Returns null if not found, user object if found
+  }
+
+  /**
    * Find user by ID (raw model)
    * @param id - User UUID
    * @returns User model instance
